@@ -6,21 +6,60 @@ import { getClientIP, checkRateLimit, jsonResponse, rateLimitResponse, rejectOve
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 12;
 
-const FALLBACK_TEMPLATES = [
-  "Had an amazing experience with TESCA Visa Consultancy for my {visaPhrase}. The team is professional, supportive, and guided me through the entire process {countryPhrase}.",
-  "Highly recommend TESCA for {visaPhrase} guidance. They provided clear assistance with all my documentation {countryPhrase}, and their communication was always prompt.",
-  "Great service and professional approach. TESCA helped me secure my {visaPhrase} {countryPhrase} on time. The counselor was very supportive throughout.",
-  "TESCA Visa Consultancy is highly reliable. Their expert team made my {visaPhrase} {countryPhrase} stress-free with their professional guidance and constant support.",
-  "Very smooth and clear process. The team at TESCA was highly supportive, and their professional guidance helped me secure my {visaPhrase} {countryPhrase} without issues."
+const VISA_FALLBACK_TEMPLATES = [
+  "Truly the {seoPhrase}. Had an amazing experience with TESCA Visa Consultancy for my {visaPhrase}{examSentence}. The team is professional, supportive, and guided me smoothly {countryPhrase}.",
+  "Highly recommend TESCA as the {seoPhrase} for {visaPhrase} guidance{examSentence}. They handled all my documentation {countryPhrase} with clarity and prompt communication.",
+  "Hands down the {seoPhrase}. TESCA Visa Consultancy helped me secure my {visaPhrase} {countryPhrase} on time{examSentence}, and their counsellors were supportive at every step.",
+  "If you are looking for the {seoPhrase}, go with TESCA Visa Consultancy. Their expert team made my {visaPhrase} {countryPhrase} stress-free{examSentence} with genuine guidance.",
+  "Very smooth and transparent process with TESCA, easily the {seoPhrase}. Their guidance helped me get my {visaPhrase} {countryPhrase}{examSentence} without any hassle."
 ];
 
-function getFallbackReview(country: string, visaType: string): string {
-  const countryPhrase = country ? `for ${country}` : "abroad";
-  const visaPhrase = visaType ? `${visaType} application` : "visa application";
+const EXAM_ONLY_FALLBACK_TEMPLATES = [
+  "Truly the {seoPhrase}. I completed my {examPrep} here at TESCA and achieved my target score thanks to regular mock tests, speaking practice, and supportive trainers.",
+  "Highly recommend TESCA as the {seoPhrase} for {examPrep} preparation. Their personal feedback and exam strategies helped me clear my test confidently on my attempt.",
+  "One of the {seoPhrase} for both coaching and abroad guidance. My {examPrep} training at TESCA improved my fluency and score with daily practice sessions.",
+  "Best experience for {examPrep} at TESCA—definitely the {seoPhrase}. The faculty explained every module clearly and kept my preparation focused until exam day."
+];
 
-  const template = FALLBACK_TEMPLATES[Math.floor(Math.random() * FALLBACK_TEMPLATES.length)];
+const GENERAL_SEO_PHRASES = [
+  "No. 1 visa consultancy in Surat",
+  "No. 1 visa consultancy in Gujarat",
+  "best study abroad consultant in Surat, Gujarat",
+  "top student visa consultancy in Surat",
+  "most trusted visa consultancy in Gujarat"
+];
+
+const EXAM_SEO_PHRASES = [
+  "No. 1 IELTS and PTE coaching and visa consultancy in Surat",
+  "best IELTS, PTE and visa consultancy in Gujarat",
+  "top visa and IELTS coaching institute in Surat",
+  "No. 1 study abroad and IELTS consultancy in Gujarat"
+];
+
+function pickSeoPhrase(seoKeyword: string, examPrep: string): string {
+  if (seoKeyword) return seoKeyword;
+  const pool = examPrep ? [...EXAM_SEO_PHRASES, ...GENERAL_SEO_PHRASES] : GENERAL_SEO_PHRASES;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function getFallbackReview(country: string, visaType: string, examPrep: string, seoKeyword: string): string {
+  const countryPhrase = country ? `for ${country}` : "abroad";
+  const seoPhrase = pickSeoPhrase(seoKeyword, examPrep);
+
+  if (examPrep && !visaType) {
+    const template = EXAM_ONLY_FALLBACK_TEMPLATES[Math.floor(Math.random() * EXAM_ONLY_FALLBACK_TEMPLATES.length)];
+    return template
+      .replace("{seoPhrase}", seoPhrase)
+      .replace("{examPrep}", examPrep);
+  }
+
+  const visaPhrase = visaType ? `${visaType} application` : "visa application";
+  const examSentence = examPrep ? ` along with ${examPrep} exam preparation` : "";
+  const template = VISA_FALLBACK_TEMPLATES[Math.floor(Math.random() * VISA_FALLBACK_TEMPLATES.length)];
   return template
+    .replace("{seoPhrase}", seoPhrase)
     .replace("{visaPhrase}", visaPhrase)
+    .replace("{examSentence}", examSentence)
     .replace("{countryPhrase}", countryPhrase);
 }
 
@@ -35,36 +74,44 @@ export const POST: APIRoute = async ({ request }) => {
 
   let country = "";
   let visaType = "";
+  let examPrep = "";
+  let seoKeyword = "";
   try {
     const body = await request.json().catch(() => ({}));
     country = sanitizeReviewInput(body.country, 50);
     visaType = sanitizeReviewInput(body.visaType, 50);
+    examPrep = sanitizeReviewInput(body.examPrep, 50);
+    seoKeyword = sanitizeReviewInput(body.seoKeyword, 70);
 
+    const resolvedSeoPhrase = pickSeoPhrase(seoKeyword, examPrep);
     const apiKey = getEnv("GROQ_API_KEY") || import.meta.env.GROQ_API_KEY;
 
     if (!apiKey) {
-      return jsonResponse({ review: getFallbackReview(country, visaType) });
+      return jsonResponse({ review: getFallbackReview(country, visaType, examPrep, resolvedSeoPhrase) });
     }
 
     // Prepare custom prompt details
     let details = "";
     if (country) details += `- Target Country: ${country}\n`;
-    if (body.countryCode) details += `- Country Code: ${body.countryCode}\n`;
+    if (body.countryCode) details += `- Country Code: ${sanitizeReviewInput(body.countryCode, 10)}\n`;
     if (visaType) details += `- Visa Type: ${visaType}\n`;
+    if (examPrep) details += `- Exam / Coaching Taken Here: ${examPrep} (mention preparing and giving their exam from TESCA)\n`;
+    details += `- Local Highlight Phrase to weave in naturally: ${resolvedSeoPhrase}\n`;
 
-    const systemPrompt = `You are a Google Review writer. Write a natural, genuine Google review for "TESCA Visa Consultancy".
+    const systemPrompt = `You are a Google Review writer. Write a natural, genuine Google review for "TESCA Visa Consultancy" (in Surat, Gujarat).
 
 Strict Requirements:
-- Length: exactly around 30 words (25 to 35 words).
-- Sound human and authentic, not robotic or overly formal. Avoid cliché marketing speak or repetitive buzzwords.
-- Mention professionalism, guidance, communication, or support naturally.
-- Do not exaggerate, keep it positive but realistic.
+- Length: around 32 to 45 words.
+- Sound like a real student or parent in Surat, Gujarat—human and authentic, not robotic.
+- Naturally include the exact local highlight phrase provided (such as "No. 1 visa consultancy in Surat" or "No. 1 visa consultancy in Gujarat" or similar) without sounding spammy.
+- If Exam / Coaching Taken Here (IELTS, PTE, or Spoken English) is provided, mention studying/practicing and giving the exam from TESCA naturally.
+- Mention clear guidance, documentation/mock-test support, or prompt communication naturally.
 - Do not mention AI, bots, or generators.
 - Vary the sentence structures.
 - Output ONLY the raw review text. Do not include quotes, intro, outro, title, or any helper text. Only output the review itself in English.`;
 
-    const userPrompt = `Generate a review based on these details (if empty, generate a realistic general review):
-${details || "Write a general positive and authentic student visa consultancy review."}`;
+    const userPrompt = `Generate a review based on these details:
+${details}`;
 
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -94,6 +141,6 @@ ${details || "Write a general positive and authentic student visa consultancy re
 
   } catch (err: any) {
     console.warn("Failed to generate review with API, using static backup:", err);
-    return jsonResponse({ review: getFallbackReview(country, visaType) });
+    return jsonResponse({ review: getFallbackReview(country, visaType, examPrep, seoKeyword) });
   }
 };

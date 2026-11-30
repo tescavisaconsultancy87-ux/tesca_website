@@ -178,11 +178,92 @@ import AICounsellor from "../components/AICounsellor";
             </div>
           </div>
 
+          <!-- IELTS / PTE / Spoken English Coaching Section -->
+          <div class="space-y-2">
+            <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">
+              3. IELTS / PTE Exam Prep <span class="text-slate-400 font-normal">(For students who gave exam from here)</span>
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="exam-grid">
+              <button
+                type="button"
+                data-value=""
+                class="exam-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-indigo-600 border-indigo-600 text-white shadow-xs min-h-[44px]"
+              >
+                <span>Visa Only</span>
+              </button>
+              <button
+                type="button"
+                data-value="IELTS Coaching"
+                class="exam-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[44px]"
+              >
+                <span>📝 IELTS</span>
+              </button>
+              <button
+                type="button"
+                data-value="PTE Coaching"
+                class="exam-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[44px]"
+              >
+                <span>💻 PTE</span>
+              </button>
+              <button
+                type="button"
+                data-value="IELTS and PTE Coaching"
+                class="exam-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[44px]"
+              >
+                <span>📚 IELTS &amp; PTE</span>
+              </button>
+              <button
+                type="button"
+                data-value="Spoken English"
+                class="exam-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[44px]"
+              >
+                <span>🗣️ Spoken</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Local SEO Keyword Focus -->
+          <div class="space-y-2">
+            <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">
+              4. Keyword Highlight <span class="text-slate-400 font-normal">(Auto-includes Surat / Gujarat keywords)</span>
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="keyword-grid">
+              <button
+                type="button"
+                data-value=""
+                class="keyword-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-indigo-600 border-indigo-600 text-white shadow-xs min-h-[44px]"
+              >
+                <span>✨ Auto Mix</span>
+              </button>
+              <button
+                type="button"
+                data-value="Number 1 visa consultancy in Surat"
+                class="keyword-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[44px]"
+              >
+                <span>🏆 #1 in Surat</span>
+              </button>
+              <button
+                type="button"
+                data-value="Number 1 visa consultancy in Gujarat"
+                class="keyword-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[44px]"
+              >
+                <span>🌟 #1 in Gujarat</span>
+              </button>
+              <button
+                type="button"
+                data-value="best IELTS PTE and visa consultancy in Surat Gujarat"
+                class="keyword-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[44px]"
+              >
+                <span>🎯 IELTS/PTE + Visa</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Review Output Box -->
           <div class="space-y-2 pt-3 border-t border-slate-100">
             <div class="flex items-center justify-between">
               <label for="review-output-textarea" class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">
-                Generated Review (~30 words)
+                Generated Review (~35–45 words)
               </label>
               <span id="copy-status-badge" class="text-[11px] font-semibold text-slate-400 font-sans">
                 Ready to copy
@@ -268,6 +349,8 @@ import AICounsellor from "../components/AICounsellor";
   function setupReviewGenerator() {
     let selectedCountry = "";
     let selectedVisaType = "";
+    let selectedExamPrep = "";
+    let selectedKeyword = "";
 
     const submitBtn = document.getElementById("submit-btn") as HTMLButtonElement;
     const regenerateBtn = document.getElementById("regenerate-btn") as HTMLButtonElement;
@@ -278,24 +361,57 @@ import AICounsellor from "../components/AICounsellor";
 
     const countryPills = document.querySelectorAll(".country-pill");
     const visaPills = document.querySelectorAll(".visa-pill");
+    const examPills = document.querySelectorAll(".exam-pill");
+    const keywordPills = document.querySelectorAll(".keyword-pill");
 
     if (!reviewOutput || !submitBtn || !regenerateBtn) return;
+    if (submitBtn.dataset.bound === "1") return;
+    submitBtn.dataset.bound = "1";
 
-    const FRONTEND_FALLBACKS = [
-      "Had an amazing experience with TESCA Visa Consultancy for my {visaPhrase}. The team is professional, supportive, and guided me through the entire process {countryPhrase}.",
-      "Highly recommend TESCA for {visaPhrase} guidance. They provided clear assistance with all my documentation {countryPhrase}, and their communication was always prompt.",
-      "Great service and professional approach. TESCA helped me secure my {visaPhrase} {countryPhrase} on time. The counselor was very supportive throughout.",
-      "TESCA Visa Consultancy is highly reliable. Their expert team made my {visaPhrase} {countryPhrase} stress-free with their professional guidance and constant support.",
-      "Very smooth and clear process. The team at TESCA was highly supportive, and their professional guidance helped me secure my {visaPhrase} {countryPhrase} without issues."
+    const SEO_PHRASES = [
+      "No. 1 visa consultancy in Surat",
+      "No. 1 visa consultancy in Gujarat",
+      "best study abroad consultant in Surat, Gujarat",
+      "top student visa consultancy in Surat"
+    ];
+
+    const EXAM_SEO_PHRASES = [
+      "No. 1 IELTS and PTE coaching and visa consultancy in Surat",
+      "best IELTS, PTE and visa consultancy in Gujarat",
+      "top visa and IELTS coaching institute in Surat"
+    ];
+
+    const VISA_FALLBACKS = [
+      "Truly the {seoPhrase}. Had an amazing experience with TESCA Visa Consultancy for my {visaPhrase}{examSentence}. The team is professional, supportive, and guided me smoothly {countryPhrase}.",
+      "Highly recommend TESCA as the {seoPhrase} for {visaPhrase} guidance{examSentence}. They handled all my documentation {countryPhrase} with clarity and prompt communication.",
+      "Hands down the {seoPhrase}. TESCA helped me secure my {visaPhrase} {countryPhrase} on time{examSentence}, and the counsellors were very supportive throughout.",
+      "If you are looking for the {seoPhrase}, TESCA Visa Consultancy is highly reliable. Their expert team made my {visaPhrase} {countryPhrase} stress-free{examSentence}."
+    ];
+
+    const EXAM_FALLBACKS = [
+      "Truly the {seoPhrase}. I completed my {examPrep} here at TESCA and achieved my target score thanks to regular mock tests, speaking practice, and supportive trainers.",
+      "Highly recommend TESCA as the {seoPhrase} for {examPrep} preparation. Their personal feedback and exam strategies helped me clear my exam confidently."
     ];
 
     function getLocalFallback() {
       const countryPhrase = selectedCountry ? `for ${selectedCountry}` : "abroad";
-      const visaPhrase = selectedVisaType ? `${selectedVisaType} application` : "visa application";
+      const seoPool = selectedExamPrep ? [...EXAM_SEO_PHRASES, ...SEO_PHRASES] : SEO_PHRASES;
+      const seoPhrase = selectedKeyword || seoPool[Math.floor(Math.random() * seoPool.length)];
 
-      const template = FRONTEND_FALLBACKS[Math.floor(Math.random() * FRONTEND_FALLBACKS.length)];
+      if (selectedExamPrep && !selectedVisaType) {
+        const template = EXAM_FALLBACKS[Math.floor(Math.random() * EXAM_FALLBACKS.length)];
+        return template
+          .replace("{seoPhrase}", seoPhrase)
+          .replace("{examPrep}", selectedExamPrep);
+      }
+
+      const visaPhrase = selectedVisaType ? `${selectedVisaType} application` : "visa application";
+      const examSentence = selectedExamPrep ? ` along with ${selectedExamPrep} exam preparation` : "";
+      const template = VISA_FALLBACKS[Math.floor(Math.random() * VISA_FALLBACKS.length)];
       return template
+        .replace("{seoPhrase}", seoPhrase)
         .replace("{visaPhrase}", visaPhrase)
+        .replace("{examSentence}", examSentence)
         .replace("{countryPhrase}", countryPhrase);
     }
 
@@ -320,7 +436,9 @@ import AICounsellor from "../components/AICounsellor";
           },
           body: JSON.stringify({
             country: selectedCountry,
-            visaType: selectedVisaType
+            visaType: selectedVisaType,
+            examPrep: selectedExamPrep,
+            seoKeyword: selectedKeyword
           })
         });
 
@@ -359,23 +477,21 @@ import AICounsellor from "../components/AICounsellor";
     const activeStyles = ["bg-indigo-600", "border-indigo-600", "text-white", "shadow-xs"];
     const inactiveStyles = ["bg-slate-50/80", "border-slate-200", "text-slate-700"];
 
-    // Country selection
-    countryPills.forEach((pill) => {
-      pill.addEventListener("click", () => {
-        selectedCountry = pill.getAttribute("data-value") || "";
-        updateActivePills(countryPills, selectedCountry, activeStyles, inactiveStyles);
-        generateReview(regenerateBtn);
+    function bindPillGroup(pills: NodeListOf<Element>, onSelect: (val: string) => void) {
+      pills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const val = pill.getAttribute("data-value") || "";
+          onSelect(val);
+          updateActivePills(pills, val, activeStyles, inactiveStyles);
+          generateReview(regenerateBtn);
+        });
       });
-    });
+    }
 
-    // Visa selection
-    visaPills.forEach((pill) => {
-      pill.addEventListener("click", () => {
-        selectedVisaType = pill.getAttribute("data-value") || "";
-        updateActivePills(visaPills, selectedVisaType, activeStyles, inactiveStyles);
-        generateReview(regenerateBtn);
-      });
-    });
+    bindPillGroup(countryPills, (val) => { selectedCountry = val; });
+    bindPillGroup(visaPills, (val) => { selectedVisaType = val; });
+    bindPillGroup(examPills, (val) => { selectedExamPrep = val; });
+    bindPillGroup(keywordPills, (val) => { selectedKeyword = val; });
 
     // Regenerate variation button click
     regenerateBtn.addEventListener("click", () => {
