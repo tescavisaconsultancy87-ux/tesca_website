@@ -1,5 +1,4 @@
 import type { APIRoute } from "astro";
-import { checkAdminAuth } from "../../../utils/adminAuth";
 import { completeLinkedInOAuth, verifyOAuthState } from "../../../utils/linkedin";
 
 export const prerender = false;
@@ -11,10 +10,8 @@ function mutableRedirect(location: string): Response {
 }
 
 export const GET: APIRoute = async ({ cookies, url }) => {
-  const isAuthenticated = await checkAdminAuth(cookies);
-  if (!isAuthenticated) {
-    return mutableRedirect(`${url.origin}/admin`);
-  }
+  const isTescaDomain = url.hostname === "tescavisa.com" || url.hostname.endsWith(".tescavisa.com");
+  const adminBaseOrigin = isTescaDomain ? "https://admin.tescavisa.com" : url.origin;
 
   const oauthError = url.searchParams.get("error");
   const oauthErrorDesc = url.searchParams.get("error_description");
@@ -24,18 +21,22 @@ export const GET: APIRoute = async ({ cookies, url }) => {
 
   // Always clear one-time state cookie immediately
   cookies.delete(OAUTH_STATE_COOKIE, { path: "/" });
+  if (isTescaDomain) {
+    cookies.delete(OAUTH_STATE_COOKIE, { path: "/", domain: ".tescavisa.com" });
+  }
 
   if (oauthError) {
     const msg = oauthErrorDesc || oauthError || "LinkedIn authorization was cancelled.";
     return mutableRedirect(
-      `${url.origin}/admin/linkedin?li_error=${encodeURIComponent(msg.slice(0, 180))}`
+      `${adminBaseOrigin}/admin/linkedin?li_error=${encodeURIComponent(msg.slice(0, 180))}`
     );
   }
 
+  // Signed HttpOnly OAuth state cookie is only minted by an authenticated admin in /api/linkedin/connect
   const stateValid = await verifyOAuthState(signedCookie, state);
   if (!stateValid || !code) {
     return mutableRedirect(
-      `${url.origin}/admin/linkedin?li_error=${encodeURIComponent(
+      `${adminBaseOrigin}/admin/linkedin?li_error=${encodeURIComponent(
         "Invalid or expired OAuth state. Please try connecting LinkedIn again."
       )}`
     );
@@ -44,12 +45,12 @@ export const GET: APIRoute = async ({ cookies, url }) => {
   try {
     const result = await completeLinkedInOAuth(code);
     return mutableRedirect(
-      `${url.origin}/admin/linkedin?li_connected=1&li_name=${encodeURIComponent(result.memberName)}`
+      `${adminBaseOrigin}/admin/linkedin?li_connected=1&li_name=${encodeURIComponent(result.memberName)}`
     );
   } catch (err: any) {
     console.error("[LinkedIn Callback] Error:", err?.message || err);
     return mutableRedirect(
-      `${url.origin}/admin/linkedin?li_error=${encodeURIComponent(
+      `${adminBaseOrigin}/admin/linkedin?li_error=${encodeURIComponent(
         err?.message || "Failed to verify LinkedIn account."
       )}`
     );

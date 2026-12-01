@@ -37,13 +37,18 @@ export const GET: APIRoute = async ({ cookies, url }) => {
     const signedCookieValue = await createSignedOAuthState(rawState);
 
     const isSecure = url.protocol === "https:" || import.meta.env.PROD;
-    cookies.set(OAUTH_STATE_COOKIE, signedCookieValue, {
+    const isTescaDomain = url.hostname === "tescavisa.com" || url.hostname.endsWith(".tescavisa.com");
+    const cookieOpts: Record<string, any> = {
       path: "/",
       httpOnly: true,
       secure: isSecure,
       sameSite: "lax",
       maxAge: 600,
-    });
+    };
+    if (isTescaDomain) {
+      cookieOpts.domain = ".tescavisa.com";
+    }
+    cookies.set(OAUTH_STATE_COOKIE, signedCookieValue, cookieOpts);
 
     const authUrl = buildAuthorizationUrl(rawState);
     return mutableRedirect(authUrl);
