@@ -12,6 +12,11 @@ interface Env {
   PUBLIC_SUPABASE_ANON_KEY?: string;
   GMAIL_USER?: string;
   GMAIL_APP_PASSWORD?: string;
+  PUBLIC_SITE_URL?: string;
+  LINKEDIN_CLIENT_ID?: string;
+  LINKEDIN_CLIENT_SECRET?: string;
+  LINKEDIN_REDIRECT_URI?: string;
+  LINKEDIN_TOKEN_ENCRYPTION_KEY?: string;
 }
 
 declare module "cloudflare:workers" {

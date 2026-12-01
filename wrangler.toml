@@ -19,4 +19,9 @@ STRICT_RATE_LIMITS = "true"
 #   npx wrangler secret put OWNER_EMAIL
 #   npx wrangler secret put CRM_SUPABASE_URL
 #   npx wrangler secret put CRM_SUPABASE_ANON_KEY
+#   npx wrangler secret put LINKEDIN_CLIENT_ID
+#   npx wrangler secret put LINKEDIN_CLIENT_SECRET
+#   npx wrangler secret put LINKEDIN_REDIRECT_URI
+#   npx wrangler secret put LINKEDIN_TOKEN_ENCRYPTION_KEY
+#   npx wrangler secret put PUBLIC_SITE_URL
 

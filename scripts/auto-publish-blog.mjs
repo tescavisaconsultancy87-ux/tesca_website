@@ -30,6 +30,7 @@ import {
   RSS_TOPICS,
   TAG_COLORS,
 } from "./auto-blog-bank.mjs";
+import { shareBlogPostWithSupabase } from "../src/utils/linkedinCore.mjs";
 
 const args = new Set(process.argv.slice(2));
 const DRY_RUN = args.has("--dry-run");
@@ -681,12 +682,21 @@ async function main() {
   }
 
   // Insert into Supabase (with graceful fallback if extended columns aren't migrated yet)
-  let { error: insertError } = await supabase.from("blog_posts").insert(generatedPost);
+  let { data: insertedPost, error: insertError } = await supabase
+    .from("blog_posts")
+    .insert(generatedPost)
+    .select("id, slug, title, description, tag, date, is_published")
+    .single();
 
   if (insertError && /column .* does not exist/i.test(insertError.message)) {
     console.warn("[AutoBlog] Extended columns not yet migrated; inserting core columns only.");
     const { source, topic_key, source_url, ...corePost } = generatedPost;
-    const retry = await supabase.from("blog_posts").insert(corePost);
+    const retry = await supabase
+      .from("blog_posts")
+      .insert(corePost)
+      .select("id, slug, title, description, tag, date, is_published")
+      .single();
+    insertedPost = retry.data;
     insertError = retry.error;
   }
 
@@ -721,6 +731,38 @@ async function main() {
   }
 
   console.log(`[AutoBlog] Successfully published: /blog/${generatedPost.slug}`);
+
+  // Auto-share newly published blog to Personal LinkedIn Profile (non-fatal if LinkedIn is not connected yet)
+  const encryptionKey = process.env.LINKEDIN_TOKEN_ENCRYPTION_KEY;
+  if (insertedPost && encryptionKey) {
+    try {
+      const liRes = await shareBlogPostWithSupabase({
+        supabase,
+        post: insertedPost,
+        clientId: process.env.LINKEDIN_CLIENT_ID || "",
+        clientSecret: process.env.LINKEDIN_CLIENT_SECRET || "",
+        encryptionKey,
+        siteUrl: process.env.PUBLIC_SITE_URL || "https://tescavisa.com",
+        allowRetry: true,
+      });
+
+      if (liRes.ok && liRes.skipped) {
+        console.log(`[AutoBlog -> LinkedIn] Already shared previously (${liRes.externalPostId || "ok"}).`);
+      } else if (liRes.ok) {
+        console.log(`[AutoBlog -> LinkedIn] Shared to personal LinkedIn profile (ID: ${liRes.externalPostId || "created"}).`);
+      } else if (liRes.notConnected) {
+        console.log("[AutoBlog -> LinkedIn] Skipped: LinkedIn account not connected yet.");
+      } else if (liRes.reauthRequired) {
+        console.warn(`[AutoBlog -> LinkedIn] Reauthorization required: ${liRes.error}`);
+      } else {
+        console.warn(`[AutoBlog -> LinkedIn] Share failed (logged in blog_social_shares): ${liRes.error}`);
+      }
+    } catch (liErr) {
+      console.warn("[AutoBlog -> LinkedIn] Unexpected error (blog publish preserved):", liErr?.message || liErr);
+    }
+  } else if (!encryptionKey) {
+    console.log("[AutoBlog -> LinkedIn] Skipped: LINKEDIN_TOKEN_ENCRYPTION_KEY not set in environment.");
+  }
 }
 
 main().catch((err) => {

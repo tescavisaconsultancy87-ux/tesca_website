@@ -37,7 +37,11 @@ jobs:
       - name: Publish Daily Study-Abroad Blog Post
         env:
           PUBLIC_SUPABASE_URL: "https://zlsauoosumpnbyouhdfk.supabase.co"
+          PUBLIC_SITE_URL: "https://tescavisa.com"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
+          LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
+          LINKEDIN_TOKEN_ENCRYPTION_KEY: ${{ secrets.LINKEDIN_TOKEN_ENCRYPTION_KEY }}
         run: |
           if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::error::Missing GitHub secret SUPABASE_SERVICE_ROLE_KEY. Add it under Repo Settings -> Secrets and variables -> Actions -> Repository secrets."
