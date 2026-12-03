@@ -22,17 +22,17 @@ const EXAM_ONLY_FALLBACK_TEMPLATES = [
 ];
 
 const GENERAL_SEO_PHRASES = [
-  "No. 1 visa consultancy in Surat",
+  "leading visa consultancy in India",
   "No. 1 visa consultancy in Gujarat",
-  "best study abroad consultant in Surat, Gujarat",
-  "top student visa consultancy in Surat",
+  "leading study abroad consultant in India",
+  "top student visa consultancy in India",
   "most trusted visa consultancy in Gujarat"
 ];
 
 const EXAM_SEO_PHRASES = [
-  "No. 1 IELTS and PTE coaching and visa consultancy in Surat",
+  "leading IELTS and PTE coaching and visa consultancy in India",
   "best IELTS, PTE and visa consultancy in Gujarat",
-  "top visa and IELTS coaching institute in Surat",
+  "leading visa and IELTS coaching institute in India",
   "No. 1 study abroad and IELTS consultancy in Gujarat"
 ];
 
@@ -98,12 +98,12 @@ export const POST: APIRoute = async ({ request }) => {
     if (examPrep) details += `- Exam / Coaching Taken Here: ${examPrep} (mention preparing and giving their exam from TESCA)\n`;
     details += `- Local Highlight Phrase to weave in naturally: ${resolvedSeoPhrase}\n`;
 
-    const systemPrompt = `You are a Google Review writer. Write a natural, genuine Google review for "TESCA Visa Consultancy" (in Surat, Gujarat).
+    const systemPrompt = `You are a Google Review writer. Write a natural, genuine Google review for "TESCA Visa Consultancy" (a leading consultancy in Gujarat, India).
 
 Strict Requirements:
 - Length: around 32 to 45 words.
-- Sound like a real student or parent in Surat, Gujarat—human and authentic, not robotic.
-- Naturally include the exact local highlight phrase provided (such as "No. 1 visa consultancy in Surat" or "No. 1 visa consultancy in Gujarat" or similar) without sounding spammy.
+- Sound like a real student or parent in Gujarat, India—human and authentic, not robotic.
+- Naturally include the exact highlight phrase provided (such as "leading visa consultancy in India" or "No. 1 visa consultancy in Gujarat" or similar) without sounding spammy.
 - If Exam / Coaching Taken Here (IELTS, PTE, or Spoken English) is provided, mention studying/practicing and giving the exam from TESCA naturally.
 - Mention clear guidance, documentation/mock-test support, or prompt communication naturally.
 - Do not mention AI, bots, or generators.
