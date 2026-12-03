@@ -61,6 +61,21 @@ export function getStaticPaths() {
       paths.push({ params: { slug: 'nhs-jobs-guide' }, props: { doc } });
       paths.push({ params: { slug: 'nhs-jobs' }, props: { doc } });
     }
+    if (doc.slug.includes('london-youth-diplomacy')) {
+      paths.push({ params: { slug: 'london-youth-diplomacy-forum-2027-guide' }, props: { doc } });
+      paths.push({ params: { slug: 'london-youth-diplomacy-forum-2027' }, props: { doc } });
+      paths.push({ params: { slug: 'london-youth-diplomacy-forum' }, props: { doc } });
+      paths.push({ params: { slug: 'lydf-2027-guide' }, props: { doc } });
+      paths.push({ params: { slug: 'lydf-2027' }, props: { doc } });
+    }
+    if (doc.slug.includes('usa-ds-160')) {
+      paths.push({ params: { slug: 'usa-ds-160-5-point-guide' }, props: { doc } });
+      paths.push({ params: { slug: 'usa-ds-160-5-point' }, props: { doc } });
+      paths.push({ params: { slug: 'usa-ds-160-decoding-framework' }, props: { doc } });
+      paths.push({ params: { slug: 'usa-ds-160-guide' }, props: { doc } });
+      paths.push({ params: { slug: 'usa-ds-160' }, props: { doc } });
+      paths.push({ params: { slug: 'usa-ds160-guide' }, props: { doc } });
+    }
   }
   const uniqueMap = new Map();
   for (const p of paths) {
@@ -280,6 +295,60 @@ const docHighlightsMap: Record<string, { summary: string; bullets: string[]; faq
       {
         q: "Where do I search and apply for verified NHS jobs?",
         a: "All legitimate UK NHS jobs are posted directly on the official portal: jobs.nhs.uk and individual trust websites. Never pay any fee for NHS recruitment."
+      }
+    ]
+  },
+  'london-youth-diplomacy-forum-2027-guide': {
+    summary: "Bilingual (Gujarati & English) information guide on the London Youth Diplomacy Forum 2027 (02–04 Feb 2027, London, UK) organized by Youth Diplomatic Academy (YDA), covering funded seats, eligibility, application steps, and UK visa notes.",
+    bullets: [
+      "3-day international forum (02–04 February 2027) focused on diplomacy, international relations, foreign policy, and leadership.",
+      "40 Fully Funded seats (round-trip airfare reimbursement, shared accommodation, meals, fee waiver, invitation letter) and 50 Partially Funded seats.",
+      "Open to applicants aged 16 to 35 from all nationalities, including students, young professionals, and social leaders.",
+      "Important rules: $29 funded category fee (refundable only upon Fully Funded selection), non-editable after submission, and invitation letter does not guarantee UK visa approval."
+    ],
+    faqs: [
+      {
+        q: "Who is eligible to apply for the London Youth Diplomacy Forum 2027?",
+        a: "Applicants aged 16 to 35 of any nationality—including students, young professionals, and social leaders interested in diplomacy and international affairs—can apply. Selection is based on profile, leadership potential, motivation, communication, and relevant experience."
+      },
+      {
+        q: "What does the Fully Funded vs Partially Funded category cover?",
+        a: "The 40 Fully Funded seats cover round-trip airfare (via reimbursement subject to approved airfare budget and post-event completion), shared accommodation, designated meals, forum fee waiver, invitation letter, and certificate. The 50 Partially Funded seats provide partial support, shared accommodation, meals, and forum activities, excluding airfare."
+      },
+      {
+        q: "What are the key dates and fee refund conditions?",
+        a: "The funded category application fee is US $29. Official listed dates include an application deadline of 08 December 2026, expected selection results on 15 December 2026, and delegate confirmation by 20 December 2026 (always verify live status on the official YDA form). The $29 fee is refunded only if selected under the Fully Funded category."
+      },
+      {
+        q: "Does an invitation letter guarantee a UK visa?",
+        a: "No. Receiving a forum invitation letter does not guarantee UK visa approval. Applicants must independently plan for UK Visitor Visa charges, upfront flight expenses, and personal costs."
+      }
+    ]
+  },
+  'usa-ds-160-5-point-guide': {
+    summary: "Complete bilingual (Gujarati & English) framework explaining how U.S. Consular Officers evaluate your DS-160 application before and during your B1/B2 visa interview, plus a 10-question interview readiness checklist.",
+    bullets: [
+      "1. Travel Intention: Ensure your travel purpose, duration, cities, and itinerary logically match your personal and financial circumstances.",
+      "2. Financial Story: Understand why income source, consistency, and trip budget matter far more than an unexplained high bank balance.",
+      "3. Home Country Ties (Section 214(b)): Demonstrate genuine employment, business, family, and professional commitments that bring you back to India.",
+      "4. Travel History & Consistency: Accurately disclose prior visa refusals or overstays and keep every interview answer 100% consistent with your DS-160."
+    ],
+    faqs: [
+      {
+        q: "Why is the DS-160 form so critical before the USA Visa Interview?",
+        a: "U.S. Consular Officers review the personal background, employment, finances, travel plans, and immigration history in your DS-160 before asking the 2–3 questions at the interview window, using it to form an initial assessment of your profile."
+      },
+      {
+        q: "Does having a large bank balance or property automatically guarantee a B1/B2 visa?",
+        a: "No. Officers evaluate overall financial credibility—your declared income source, savings history, and realistic trip budget—as well as active employment, business, and family ties under Section 214(b), not just an isolated bank balance or property document."
+      },
+      {
+        q: "Should I disclose a previous U.S. or foreign visa refusal on the DS-160?",
+        a: "Yes. A previous visa refusal does not automatically disqualify you, but concealing a prior refusal, overstay, or material fact can create far more serious immigration consequences than the original refusal."
+      },
+      {
+        q: "How can I avoid contradictions between my DS-160 and my visa interview?",
+        a: "Review every answer submitted on your DS-160—especially declared income, employment duration, intended length of stay, sponsor details, and travel history—and use the 10-question readiness checklist in the guide before attending your interview."
       }
     ]
   }

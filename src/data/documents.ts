@@ -129,6 +129,32 @@ export const documents: DocumentItem[] = [
     tags: ['NHS Jobs', 'UK Healthcare Jobs', 'Non Clinical NHS Roles', 'UK Visa Sponsorship', 'Work in UK', 'NHS Hiring Sectors', 'Skilled Worker Visa'],
     featured: true,
     author: 'TESCA Career Advisory'
+  },
+  {
+    id: 'doc-uk-lydf-01',
+    slug: 'london-youth-diplomacy-forum-2027-guide',
+    title: 'London Youth Diplomacy Forum 2027 – Complete Application & Funding Guide',
+    description: 'Information guide for the 3-day London Youth Diplomacy Forum 2027 (02–04 Feb 2027) organized by Youth Diplomatic Academy (YDA). Covers 40 fully funded and 50 partially funded seats, $29 funded category fee, eligibility (ages 16–35), application steps, and UK visa conditions.',
+    category: 'General Brochure',
+    pdfUrl: '/material/Tesca_London_Youth_Diplomacy_Forum_2027_Guide_With_Logo.pdf',
+    fileSize: '228 KB',
+    updatedAt: 'December 2026',
+    tags: ['London Youth Diplomacy Forum 2027', 'LYDF 2027', 'Youth Diplomatic Academy', 'London UK Forum', 'Fully Funded Forum', 'Youth Leadership', 'UK Visa Guidance'],
+    featured: true,
+    author: 'TESCA Advisory Desk'
+  },
+  {
+    id: 'doc-usa-ds160-01',
+    slug: 'usa-ds-160-5-point-guide',
+    title: 'USA Visa – The 5-Point DS-160 Decoding Framework (Gujarati & English)',
+    description: 'Bilingual (Gujarati & English) guide explaining the 5 critical areas U.S. Consular Officers evaluate from your DS-160 and during your B1/B2 interview: Travel Intention, Financial Story, Home Country Ties (Section 214(b)), Travel & Immigration History, and Consistency.',
+    category: 'Visa & Immigration',
+    pdfUrl: '/material/USA%20ds%20160%205%20imp%20(1).pdf',
+    fileSize: '898 KB',
+    updatedAt: 'December 2026',
+    tags: ['USA Visa', 'DS-160', 'B1/B2 Visitor Visa', 'US Visa Interview', 'Section 214(b)', 'Gujarati & English Guide', 'USA Visitor Visa'],
+    featured: true,
+    author: 'TESCA Visa Desk'
   }
 ];
 
@@ -169,6 +195,18 @@ export function getDocumentBySlug(slug: string): DocumentItem | undefined {
       return true;
     }
     if (doc.slug.includes('nhs-hiring') && (norm.includes('nhs') || norm.includes('hiring-sectors'))) {
+      return true;
+    }
+    if (
+      doc.slug.includes('london-youth-diplomacy') &&
+      (norm.includes('london-youth-diplomacy') || norm.includes('lydf') || norm.includes('diplomacy-forum'))
+    ) {
+      return true;
+    }
+    if (
+      doc.slug.includes('usa-ds-160') &&
+      (norm.includes('ds-160') || norm.includes('ds160') || norm.includes('usa-ds-160'))
+    ) {
       return true;
     }
     return false;
