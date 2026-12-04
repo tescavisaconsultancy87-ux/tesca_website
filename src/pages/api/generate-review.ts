@@ -13,7 +13,9 @@ const DESI_PERSONAS = [
   "A practical Indian student who hates fake hype and appreciates transparent fees, no false promises, honest advice, and quick WhatsApp replies.",
   "A grateful parent or family member happy about how politely the TESCA staff handled paperwork, financial docs, and interview prep without any tension.",
   "A student who joined through a friend's reference in Gujarat and loved that counsellors always pick up calls and keep every document neat.",
-  "A young Gujarati/Indian student writing in warm casual Desi English with 1 or 2 natural everyday Hinglish words (like 'tension-free', 'first attempt', 'bahot helpful', 'ekdum proper', or 'dil se thank you') while staying super easy to read.",
+  "A young Gujarati/Indian student writing in warm casual Hinglish (Hindi + English in Roman script, like 'tension-free', 'first attempt', 'bahot helpful', 'ekdum proper', or 'dil se thank you') while staying super easy to read.",
+  "A student from Surat writing in natural Gujlish (Gujarati + English in Roman script, like 'bahu j saras', 'koi tension vagar', 'badhu properly samjhavyu', 'staff bahu helpful chhe', 'khota promise nathi aapta', 'ek j var ma') while staying clear and authentic.",
+  "A Gujarati parent or family member writing warmly in Gujlish + English about how respectfully the team handled paperwork and calls without stress.",
   "A student who was nervous about visa refusal or gap justification, got genuine guidance from day one, and finally got approval in one go.",
   "A working-class / middle-class student who values value-for-money service, regular mock tests or speaking practice, and supportive trainers who push you daily."
 ];
@@ -59,7 +61,10 @@ export const POST: APIRoute = async ({ request }) => {
     const systemPrompt = `You write genuine Google Maps reviews for "TESCA Visa Consultancy" in Surat, Gujarat, India, sounding exactly like a real Indian/Gujarati student or parent typing on their phone.
 
 Voice & Desi Style Rules:
-- Sound 100% human, warm, and natural Indian English (or very light Hinglish if the persona calls for it). Use natural Indian expressions like "from day one", "step by step", "no tension", "tension-free", "first attempt", "file work", "sir and ma'am", "always pick up calls", "quick reply on WhatsApp", "no false promises", "no hidden charges", "honest advice", "100% recommend".
+- Sound 100% human, warm, and authentic to Surat/Gujarat, India. Depending on the Reviewer Vibe / Persona, write in either:
+  1) Natural Indian English ("from day one", "step by step", "no tension", "first attempt", "file work", "sir and ma'am", "always pick up calls", "quick reply on WhatsApp", "no false promises"),
+  2) Light Hinglish (Hindi + English in Roman script, e.g. "bahot accha", "bina tension ke", "dil se thank you"), OR
+  3) Light Gujlish (Gujarati + English in Roman script, e.g. "bahu j saras", "koi tension vagar", "badhu samjhavyu", "helpful chhe", "turant reply aape chhe", "khota promise nathi aapta").
 - Length: 30 to 48 words (2 to 4 short/medium sentences with varied rhythm—never uniform robotic sentences).
 - Mention 1-2 real specifics relevant to the inputs (like SOP, financial docs, offer letter, interview prep, mock tests, speaking practice, or visa filing).
 - Naturally include the exact highlight phrase provided (e.g. near the end like "Easily the ..." or "Definitely the ...") without making it sound like a spammy ad.

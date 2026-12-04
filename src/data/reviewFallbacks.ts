@@ -57,6 +57,10 @@ const VISA_DESI_TEMPLATES = [
   "Very happy with TESCA Visa Consultancy for our {visa} {countryPhrase}.{examSentence} Staff is polite, knowledgeable, and always updates you on time so you never feel stuck. Definitely the {seoPhrase}.",
   "Got my {visa} {countryPhrase} done through TESCA after hearing good reviews from seniors.{examSentence} Zero extra drama, straight and honest advice throughout the process. No doubt they are the {seoPhrase}.",
   "Dil se thank you TESCA team! My {visa} {countryPhrase} got approved smoothly.{examSentence} Unke counsellors har call pe available rehte hain and paperwork ekdum neat rakhte hain. No wonder they are the {seoPhrase}.",
+  "TESCA ma maro {visa} {countryPhrase} no experience bahu j saras rahyo!{examSentence} Pehla documents mate bahu confusion hatu, pan sir ane ma'am e badhu step by step samjhavyu. Easily the {seoPhrase}.",
+  "Koi pan tension vagar maru {visaWithCountry} nu kaam thai gayu.{examSentence} Surat ma TESCA no staff bahu j helpful chhe ane khota promise nathi aapta. Definitely the {seoPhrase}.",
+  "Mara friend e Surat ma TESCA suggest karyu hatu ane sachhe j best decision rahyo.{examSentence} Mara {visa} {countryPhrase} mate ekdum sachi ane genuine advice aapi. 100% the {seoPhrase}.",
+  "Family sathe {visa} {countryPhrase} apply karyu hatu TESCA thi, badhu time par ane proper guidance sathe thai gayu.{examSentence} Call ane WhatsApp par pan turant reply aape chhe. No doubt they are the {seoPhrase}.",
 ];
 
 const EXAM_ONLY_DESI_TEMPLATES = [
@@ -66,6 +70,8 @@ const EXAM_ONLY_DESI_TEMPLATES = [
   "Meri {exam} prep TESCA se ki thi and result expectations se better aaya! Daily practice sessions and honest feedback ne bahot help ki. No doubt the {seoPhrase}.",
   "If you are nervous about {exam}, just join TESCA once. Small batch size, proper mock tests, and genuine guidance from trainers helped me score well without stress. Easily the {seoPhrase}.",
   "Completed my {exam} classes at TESCA recently. Atmosphere is very friendly and trainers push you daily to improve fluency and accuracy. Really the {seoPhrase}.",
+  "TESCA ma {exam} ni taiyari kari ane first attempt ma j target score aavi gayo! Trainers bahu j dhyan aape chhe ane daily speaking practice karave chhe. Easily the {seoPhrase}.",
+  "Mitro jo tamare {exam} clear karvu hoy toh ek var TESCA jarur visit karjo. Bahu j saras mock tests ane personal feedback madi jaay chhe. Definitely the {seoPhrase}.",
 ];
 
 function buildExamSentence(examLabel: string): string {
@@ -74,6 +80,7 @@ function buildExamSentence(examLabel: string): string {
     ` Also did my ${examLabel} coaching here and got my score in the first attempt.`,
     ` Took ${examLabel} classes from TESCA as well and daily mock tests helped a lot.`,
     ` Side by side ${examLabel} ki taiyari bhi yahi se ki and faculty bahot helpful thi.`,
+    ` Sathe ${examLabel} coaching pan ahiya j kari ane faculty bahu j supportive chhe.`,
     ` I also prepared for ${examLabel} here with great trainer support.`,
   ];
   return pickRandom(options);
