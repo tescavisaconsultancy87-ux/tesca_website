@@ -346,11 +346,14 @@ import AICounsellor from "../components/AICounsellor";
 </Layout>
 
 <script>
+  import { getFallbackReview } from "../data/reviewFallbacks";
+
   function setupReviewGenerator() {
     let selectedCountry = "";
     let selectedVisaType = "";
     let selectedExamPrep = "";
     let selectedKeyword = "";
+    let activeController: AbortController | null = null;
 
     const submitBtn = document.getElementById("submit-btn") as HTMLButtonElement;
     const regenerateBtn = document.getElementById("regenerate-btn") as HTMLButtonElement;
@@ -368,51 +371,13 @@ import AICounsellor from "../components/AICounsellor";
     if (submitBtn.dataset.bound === "1") return;
     submitBtn.dataset.bound = "1";
 
-    const SEO_PHRASES = [
-      "leading visa consultancy in India",
-      "No. 1 visa consultancy in Gujarat",
-      "leading study abroad consultant in India",
-      "most trusted visa consultancy in Gujarat"
-    ];
-
-    const EXAM_SEO_PHRASES = [
-      "leading IELTS and PTE coaching and visa consultancy in India",
-      "best IELTS, PTE and visa consultancy in Gujarat",
-      "No. 1 study abroad and IELTS consultancy in Gujarat"
-    ];
-
-    const VISA_FALLBACKS = [
-      "Truly the {seoPhrase}. Had an amazing experience with TESCA Visa Consultancy for my {visaPhrase}{examSentence}. The team is professional, supportive, and guided me smoothly {countryPhrase}.",
-      "Highly recommend TESCA as the {seoPhrase} for {visaPhrase} guidance{examSentence}. They handled all my documentation {countryPhrase} with clarity and prompt communication.",
-      "Hands down the {seoPhrase}. TESCA helped me secure my {visaPhrase} {countryPhrase} on time{examSentence}, and the counsellors were very supportive throughout.",
-      "If you are looking for the {seoPhrase}, TESCA Visa Consultancy is highly reliable. Their expert team made my {visaPhrase} {countryPhrase} stress-free{examSentence}."
-    ];
-
-    const EXAM_FALLBACKS = [
-      "Truly the {seoPhrase}. I completed my {examPrep} here at TESCA and achieved my target score thanks to regular mock tests, speaking practice, and supportive trainers.",
-      "Highly recommend TESCA as the {seoPhrase} for {examPrep} preparation. Their personal feedback and exam strategies helped me clear my exam confidently."
-    ];
-
     function getLocalFallback() {
-      const countryPhrase = selectedCountry ? `for ${selectedCountry}` : "abroad";
-      const seoPool = selectedExamPrep ? [...EXAM_SEO_PHRASES, ...SEO_PHRASES] : SEO_PHRASES;
-      const seoPhrase = selectedKeyword || seoPool[Math.floor(Math.random() * seoPool.length)];
-
-      if (selectedExamPrep && !selectedVisaType) {
-        const template = EXAM_FALLBACKS[Math.floor(Math.random() * EXAM_FALLBACKS.length)];
-        return template
-          .replace("{seoPhrase}", seoPhrase)
-          .replace("{examPrep}", selectedExamPrep);
-      }
-
-      const visaPhrase = selectedVisaType ? `${selectedVisaType} application` : "visa application";
-      const examSentence = selectedExamPrep ? ` along with ${selectedExamPrep} exam preparation` : "";
-      const template = VISA_FALLBACKS[Math.floor(Math.random() * VISA_FALLBACKS.length)];
-      return template
-        .replace("{seoPhrase}", seoPhrase)
-        .replace("{visaPhrase}", visaPhrase)
-        .replace("{examSentence}", examSentence)
-        .replace("{countryPhrase}", countryPhrase);
+      return getFallbackReview(
+        selectedCountry,
+        selectedVisaType,
+        selectedExamPrep,
+        selectedKeyword
+      );
     }
 
     const REGENERATE_ORIGINAL_HTML = `
@@ -423,6 +388,12 @@ import AICounsellor from "../components/AICounsellor";
 
     // Helper to request API
     async function generateReview(loadingBtn: HTMLButtonElement) {
+      if (activeController) {
+        activeController.abort();
+      }
+      const controller = new AbortController();
+      activeController = controller;
+
       loadingBtn.disabled = true;
       loadingBtn.innerHTML = `${SPINNER_HTML} <span>Generating...</span>`;
       reviewOutput.value = "Generating your review...";
@@ -434,6 +405,7 @@ import AICounsellor from "../components/AICounsellor";
           headers: {
             "Content-Type": "application/json"
           },
+          signal: controller.signal,
           body: JSON.stringify({
             country: selectedCountry,
             visaType: selectedVisaType,
@@ -451,12 +423,18 @@ import AICounsellor from "../components/AICounsellor";
         reviewOutput.value = data.review || getLocalFallback();
 
       } catch (err: any) {
+        if (err && err.name === "AbortError") {
+          return;
+        }
         console.warn("API failed, using local frontend backup review:", err);
         reviewOutput.value = getLocalFallback();
       } finally {
-        loadingBtn.disabled = false;
-        loadingBtn.innerHTML = REGENERATE_ORIGINAL_HTML;
-        if (copyStatusBadge) copyStatusBadge.textContent = "Ready to copy";
+        if (activeController === controller) {
+          activeController = null;
+          loadingBtn.disabled = false;
+          loadingBtn.innerHTML = REGENERATE_ORIGINAL_HTML;
+          if (copyStatusBadge) copyStatusBadge.textContent = "Ready to copy";
+        }
       }
     }
 

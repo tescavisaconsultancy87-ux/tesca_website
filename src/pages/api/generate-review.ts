@@ -3,65 +3,20 @@ import { getEnv } from '../../utils/env';
 import { sanitizeReviewInput } from '../../utils/validation';
 import { getClientIP, checkRateLimit, jsonResponse, rateLimitResponse, rejectOversizedJson } from '../../utils/security';
 
+import { getFallbackReview, pickSeoPhrase } from '../../data/reviewFallbacks';
+
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 12;
 
-const VISA_FALLBACK_TEMPLATES = [
-  "Truly the {seoPhrase}. Had an amazing experience with TESCA Visa Consultancy for my {visaPhrase}{examSentence}. The team is professional, supportive, and guided me smoothly {countryPhrase}.",
-  "Highly recommend TESCA as the {seoPhrase} for {visaPhrase} guidance{examSentence}. They handled all my documentation {countryPhrase} with clarity and prompt communication.",
-  "Hands down the {seoPhrase}. TESCA Visa Consultancy helped me secure my {visaPhrase} {countryPhrase} on time{examSentence}, and their counsellors were supportive at every step.",
-  "If you are looking for the {seoPhrase}, go with TESCA Visa Consultancy. Their expert team made my {visaPhrase} {countryPhrase} stress-free{examSentence} with genuine guidance.",
-  "Very smooth and transparent process with TESCA, easily the {seoPhrase}. Their guidance helped me get my {visaPhrase} {countryPhrase}{examSentence} without any hassle."
+const DESI_PERSONAS = [
+  "A first-time student from Surat who was confused about college selection and SOP, relieved that sir and ma'am explained everything step by step without rushing.",
+  "A practical Indian student who hates fake hype and appreciates transparent fees, no false promises, honest advice, and quick WhatsApp replies.",
+  "A grateful parent or family member happy about how politely the TESCA staff handled paperwork, financial docs, and interview prep without any tension.",
+  "A student who joined through a friend's reference in Gujarat and loved that counsellors always pick up calls and keep every document neat.",
+  "A young Gujarati/Indian student writing in warm casual Desi English with 1 or 2 natural everyday Hinglish words (like 'tension-free', 'first attempt', 'bahot helpful', 'ekdum proper', or 'dil se thank you') while staying super easy to read.",
+  "A student who was nervous about visa refusal or gap justification, got genuine guidance from day one, and finally got approval in one go.",
+  "A working-class / middle-class student who values value-for-money service, regular mock tests or speaking practice, and supportive trainers who push you daily."
 ];
-
-const EXAM_ONLY_FALLBACK_TEMPLATES = [
-  "Truly the {seoPhrase}. I completed my {examPrep} here at TESCA and achieved my target score thanks to regular mock tests, speaking practice, and supportive trainers.",
-  "Highly recommend TESCA as the {seoPhrase} for {examPrep} preparation. Their personal feedback and exam strategies helped me clear my test confidently on my attempt.",
-  "One of the {seoPhrase} for both coaching and abroad guidance. My {examPrep} training at TESCA improved my fluency and score with daily practice sessions.",
-  "Best experience for {examPrep} at TESCA—definitely the {seoPhrase}. The faculty explained every module clearly and kept my preparation focused until exam day."
-];
-
-const GENERAL_SEO_PHRASES = [
-  "leading visa consultancy in India",
-  "No. 1 visa consultancy in Gujarat",
-  "leading study abroad consultant in India",
-  "top student visa consultancy in India",
-  "most trusted visa consultancy in Gujarat"
-];
-
-const EXAM_SEO_PHRASES = [
-  "leading IELTS and PTE coaching and visa consultancy in India",
-  "best IELTS, PTE and visa consultancy in Gujarat",
-  "leading visa and IELTS coaching institute in India",
-  "No. 1 study abroad and IELTS consultancy in Gujarat"
-];
-
-function pickSeoPhrase(seoKeyword: string, examPrep: string): string {
-  if (seoKeyword) return seoKeyword;
-  const pool = examPrep ? [...EXAM_SEO_PHRASES, ...GENERAL_SEO_PHRASES] : GENERAL_SEO_PHRASES;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-function getFallbackReview(country: string, visaType: string, examPrep: string, seoKeyword: string): string {
-  const countryPhrase = country ? `for ${country}` : "abroad";
-  const seoPhrase = pickSeoPhrase(seoKeyword, examPrep);
-
-  if (examPrep && !visaType) {
-    const template = EXAM_ONLY_FALLBACK_TEMPLATES[Math.floor(Math.random() * EXAM_ONLY_FALLBACK_TEMPLATES.length)];
-    return template
-      .replace("{seoPhrase}", seoPhrase)
-      .replace("{examPrep}", examPrep);
-  }
-
-  const visaPhrase = visaType ? `${visaType} application` : "visa application";
-  const examSentence = examPrep ? ` along with ${examPrep} exam preparation` : "";
-  const template = VISA_FALLBACK_TEMPLATES[Math.floor(Math.random() * VISA_FALLBACK_TEMPLATES.length)];
-  return template
-    .replace("{seoPhrase}", seoPhrase)
-    .replace("{visaPhrase}", visaPhrase)
-    .replace("{examSentence}", examSentence)
-    .replace("{countryPhrase}", countryPhrase);
-}
 
 export const POST: APIRoute = async ({ request }) => {
   const oversized = rejectOversizedJson(request, 8 * 1024);
@@ -90,27 +45,32 @@ export const POST: APIRoute = async ({ request }) => {
       return jsonResponse({ review: getFallbackReview(country, visaType, examPrep, resolvedSeoPhrase) });
     }
 
+    const persona = DESI_PERSONAS[Math.floor(Math.random() * DESI_PERSONAS.length)];
+
     // Prepare custom prompt details
     let details = "";
     if (country) details += `- Target Country: ${country}\n`;
     if (body.countryCode) details += `- Country Code: ${sanitizeReviewInput(body.countryCode, 10)}\n`;
     if (visaType) details += `- Visa Type: ${visaType}\n`;
     if (examPrep) details += `- Exam / Coaching Taken Here: ${examPrep} (mention preparing and giving their exam from TESCA)\n`;
-    details += `- Local Highlight Phrase to weave in naturally: ${resolvedSeoPhrase}\n`;
+    details += `- Reviewer Vibe / Persona: ${persona}\n`;
+    details += `- Local Highlight Phrase to weave in naturally (usually near the end): ${resolvedSeoPhrase}\n`;
 
-    const systemPrompt = `You are a Google Review writer. Write a natural, genuine Google review for "TESCA Visa Consultancy" (a leading consultancy in Gujarat, India).
+    const systemPrompt = `You write genuine Google Maps reviews for "TESCA Visa Consultancy" in Surat, Gujarat, India, sounding exactly like a real Indian/Gujarati student or parent typing on their phone.
 
-Strict Requirements:
-- Length: around 32 to 45 words.
-- Sound like a real student or parent in Gujarat, India—human and authentic, not robotic.
-- Naturally include the exact highlight phrase provided (such as "leading visa consultancy in India" or "No. 1 visa consultancy in Gujarat" or similar) without sounding spammy.
-- If Exam / Coaching Taken Here (IELTS, PTE, or Spoken English) is provided, mention studying/practicing and giving the exam from TESCA naturally.
-- Mention clear guidance, documentation/mock-test support, or prompt communication naturally.
-- Do not mention AI, bots, or generators.
-- Vary the sentence structures.
-- Output ONLY the raw review text. Do not include quotes, intro, outro, title, or any helper text. Only output the review itself in English.`;
+Voice & Desi Style Rules:
+- Sound 100% human, warm, and natural Indian English (or very light Hinglish if the persona calls for it). Use natural Indian expressions like "from day one", "step by step", "no tension", "tension-free", "first attempt", "file work", "sir and ma'am", "always pick up calls", "quick reply on WhatsApp", "no false promises", "no hidden charges", "honest advice", "100% recommend".
+- Length: 30 to 48 words (2 to 4 short/medium sentences with varied rhythm—never uniform robotic sentences).
+- Mention 1-2 real specifics relevant to the inputs (like SOP, financial docs, offer letter, interview prep, mock tests, speaking practice, or visa filing).
+- Naturally include the exact highlight phrase provided (e.g. near the end like "Easily the ..." or "Definitely the ...") without making it sound like a spammy ad.
+- If Exam / Coaching (IELTS, PTE, Spoken English) is given, mention studying/practicing mocks and giving the exam from TESCA.
 
-    const userPrompt = `Generate a review based on these details:
+STRICTLY FORBIDDEN (never use these AI clichés or punctuation):
+- "Truly the", "Hands down", "Look no further", "seamless", "stress-free", "hassle-free", "prompt communication", "every step of the way", "at every step", "elevate", "testament", "navigated", "comprehensive", "tailored", "game changer", "top-notch", "exceeded expectations", "dream destination", "journey", "professional and supportive", "guided me smoothly", or em-dashes (—).
+- Do not use hashtags, bullet points, titles, intro/outro text, or surrounding quotation marks.
+- Output ONLY the raw review text.`;
+
+    const userPrompt = `Write one unique, natural desi-style Google review using these details:
 ${details}`;
 
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -125,8 +85,8 @@ ${details}`;
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt }
         ],
-        temperature: 0.85,
-        max_tokens: 150
+        temperature: 0.92,
+        max_tokens: 160
       })
     });
 
@@ -135,9 +95,12 @@ ${details}`;
     }
 
     const data = await res.json();
-    const reviewText = data.choices?.[0]?.message?.content?.trim() || "";
+    const rawText = data.choices?.[0]?.message?.content?.trim() || "";
+    const reviewText = rawText.replace(/^["'“”]+|["'“”]+$/g, "").trim();
 
-    return jsonResponse({ review: reviewText });
+    return jsonResponse({
+      review: reviewText || getFallbackReview(country, visaType, examPrep, resolvedSeoPhrase)
+    });
 
   } catch (err: any) {
     console.warn("Failed to generate review with API, using static backup:", err);
