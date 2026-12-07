@@ -20,6 +20,10 @@
   --color-support-slate: #1E293B;
   --color-support-gray: #4B5563;
 
+  --color-slate-650: #3E4C5E;
+  --color-slate-750: #293548;
+  --color-slate-850: #172033;
+
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-display: 'General Sans', system-ui, -apple-system, sans-serif;
 }
@@ -58,29 +62,31 @@ a, a:hover, a:focus, a:active {
   background: #0A7880;
 }
 
-/* Global Custom Utilities using @utility */
-@utility glass {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(10, 120, 128, 0.08);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
-}
+/* Global Custom Components (in @layer components so Tailwind utilities like bg-slate-900 override cleanly) */
+@layer components {
+  .glass {
+    background-color: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(10, 120, 128, 0.08);
+    box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
+  }
 
-@utility glass-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(10, 120, 128, 0.06);
-  box-shadow: 0 20px 40px -15px rgba(10, 120, 128, 0.04), 0 0 1px 1px rgba(0, 0, 0, 0.01);
-}
+  .glass-card {
+    background-color: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(10, 120, 128, 0.06);
+    box-shadow: 0 20px 40px -15px rgba(10, 120, 128, 0.04), 0 0 1px 1px rgba(0, 0, 0, 0.01);
+  }
 
-@utility glass-card-hover {
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  &:hover {
-    transform: translateY(-5px);
-    border-color: rgba(10, 120, 128, 0.2);
-    box-shadow: 0 30px 60px -20px rgba(10, 120, 128, 0.06), 0 0 30px 2px rgba(10, 120, 128, 0.04);
+  .glass-card-hover {
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    &:hover {
+      transform: translateY(-5px);
+      border-color: rgba(10, 120, 128, 0.2);
+      box-shadow: 0 30px 60px -20px rgba(10, 120, 128, 0.06), 0 0 30px 2px rgba(10, 120, 128, 0.04);
+    }
   }
 }
 
