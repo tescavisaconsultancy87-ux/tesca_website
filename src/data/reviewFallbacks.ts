@@ -44,11 +44,13 @@ export function pickSeoPhrase(
 function formatVisaLabel(visaType: string | string[]): string {
   const items = toList(visaType).map((item) => {
     const lower = item.toLowerCase();
-    if (lower.includes("visitor") || lower.includes("tourist")) {
-      return Math.random() > 0.5 ? "visitor visa" : "tourist visa";
+    if (lower.includes("visit") || lower.includes("tourist")) {
+      return Math.random() > 0.5 ? "visit visa" : "tourist visa";
     }
     if (lower.includes("student")) return "student visa";
-    if (lower.includes("dependent")) return "dependent visa";
+    if (lower.includes("depend")) return "dependent visa";
+    if (lower === "pr" || lower.includes("pr visa")) return "PR visa";
+    if (lower.includes("business")) return "business visa";
     return lower;
   });
   return items.length > 0 ? formatList(items) : "visa";
@@ -73,7 +75,7 @@ const VISA_TEMPLATES = [
   "Got my {visaWithCountry} approved on time thanks to TESCA Visa Consultancy.{examSentence} Transparent process, honest guidance, and consistent WhatsApp updates at every stage. Definitely the {seoPhrase}.",
   "Highly satisfied with TESCA for handling our {visa} {countryPhrase}.{examSentence} The team reviews financial and academic paperwork carefully without making unrealistic promises. Rightly known as the {seoPhrase}.",
   "Applied for my {visa} {countryPhrase} through TESCA after a friend's recommendation, and the support was genuinely reliable.{examSentence} Every call and document query was answered promptly. Clearly the {seoPhrase}.",
-  "Very professional and dependable guidance from TESCA for my {visaWithCountry}.{examSentence} From university shortlisting to final submission, the process stayed transparent and organized. Easily the {seoPhrase}.",
+  "Very professional and dependable guidance from TESCA for my {visaWithCountry}.{examSentence} From initial eligibility check to final submission, the process stayed transparent and organized. Easily the {seoPhrase}.",
   "TESCA handled my {visa} {countryPhrase} application with great clarity and attention to detail.{examSentence} Their team keeps you informed throughout the filing, which makes the process much easier. Definitely the {seoPhrase}.",
   "Appreciate the genuine advice and structured documentation support I received at TESCA for my {visa} {countryPhrase}.{examSentence} Zero hidden fees and clear timelines from start to finish. Proudly the {seoPhrase}.",
   // 30% light desi touch

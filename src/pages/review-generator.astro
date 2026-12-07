@@ -146,7 +146,7 @@ import AICounsellor from "../components/AICounsellor";
             <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">
               2. Visa Type <span class="text-slate-400 font-normal">(Optional • Multi-select)</span>
             </label>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="visa-grid">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="visa-grid">
               <button
                 type="button"
                 data-value=""
@@ -163,10 +163,10 @@ import AICounsellor from "../components/AICounsellor";
               </button>
               <button
                 type="button"
-                data-value="Visitor / Tourist Visa"
+                data-value="Visit / Tourist Visa"
                 class="visa-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[42px]"
               >
-                <span>✈️ Tourist</span>
+                <span>✈️ Visit / Tourist</span>
               </button>
               <button
                 type="button"
@@ -174,6 +174,20 @@ import AICounsellor from "../components/AICounsellor";
                 class="visa-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[42px]"
               >
                 <span>👨‍👩‍👧‍👦 Dependent</span>
+              </button>
+              <button
+                type="button"
+                data-value="PR Visa"
+                class="visa-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[42px]"
+              >
+                <span>🏡 PR</span>
+              </button>
+              <button
+                type="button"
+                data-value="Business Visa"
+                class="visa-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[42px]"
+              >
+                <span>💼 Business</span>
               </button>
             </div>
           </div>
