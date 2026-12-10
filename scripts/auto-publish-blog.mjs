@@ -685,7 +685,7 @@ async function main() {
   let { data: insertedPost, error: insertError } = await supabase
     .from("blog_posts")
     .insert(generatedPost)
-    .select("id, slug, title, description, tag, date, is_published")
+    .select("id, slug, title, description, tag, date, content, faq, is_published")
     .single();
 
   if (insertError && /column .* does not exist/i.test(insertError.message)) {
@@ -694,7 +694,7 @@ async function main() {
     const retry = await supabase
       .from("blog_posts")
       .insert(corePost)
-      .select("id, slug, title, description, tag, date, is_published")
+      .select("id, slug, title, description, tag, date, content, faq, is_published")
       .single();
     insertedPost = retry.data;
     insertError = retry.error;
@@ -744,6 +744,7 @@ async function main() {
         encryptionKey,
         siteUrl: process.env.PUBLIC_SITE_URL || "https://tescavisa.com",
         allowRetry: true,
+        groqApiKey: process.env.GROQ_API_KEY || "",
       });
 
       if (liRes.ok && liRes.skipped) {

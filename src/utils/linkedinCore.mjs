@@ -153,15 +153,410 @@ export function buildHashtagsForBlog(post) {
   return Array.from(new Set(tags)).slice(0, 5);
 }
 
+const LINKEDIN_MAX_CHARS = 2900;
+
+function decodeHtmlEntities(str) {
+  return String(str || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;|&rsquo;|&lsquo;|&#8217;|&#8216;/g, "'")
+    .replace(/&ldquo;|&rdquo;|&#8220;|&#8221;/g, '"')
+    .replace(/&mdash;|&#8212;/g, " - ")
+    .replace(/&ndash;|&#8211;/g, "-")
+    .replace(/&nbsp;/g, " ");
+}
+
+function stripHtmlTags(html) {
+  return decodeHtmlEntities(String(html || "").replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .replace(/\s+([.,!?;:])/g, "$1")
+    .trim();
+}
+
+function hashString(input) {
+  let hash = 2166136261;
+  const s = String(input || "");
+  for (let i = 0; i < s.length; i++) {
+    hash ^= s.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b);
+  hash ^= hash >>> 13;
+  hash = Math.imul(hash, 0xc2b2ae35);
+  hash ^= hash >>> 16;
+  return hash >>> 0;
+}
+
+function normalizeFaqs(faqRaw) {
+  if (!faqRaw) return [];
+  let parsed = faqRaw;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .map((item) => {
+      if (typeof item === "string") {
+        try {
+          item = JSON.parse(item);
+        } catch {
+          return null;
+        }
+      }
+      if (!item || typeof item !== "object") return null;
+      const q = stripHtmlTags(item.q || item.question || "");
+      const a = stripHtmlTags(item.a || item.answer || "");
+      return q && a ? { q, a } : null;
+    })
+    .filter(Boolean);
+}
+
+function isBoilerplateText(text) {
+  const lower = text.toLowerCase();
+  return (
+    lower.startsWith("official source:") ||
+    lower.startsWith("need a file review") ||
+    lower.startsWith("read our complete") ||
+    lower.includes("book a free counselling session") ||
+    lower.includes("next steps with tesca")
+  );
+}
+
+function cleanLeadParagraph(text) {
+  return String(text || "")
+    .replace(/^(?:Official|Latest)\s+Update\s*\([^)]+\)\s*:\s*/i, "")
+    .trim();
+}
+
+function extractBlogDigest(post) {
+  const html = String(post?.content || "");
+  const paragraphs = [];
+  const pMatches = html.match(/<p\b[^>]*>([\s\S]*?)<\/p>/gi) || [];
+  for (const raw of pMatches) {
+    const cleaned = cleanLeadParagraph(stripHtmlTags(raw));
+    if (cleaned.length >= 35 && !isBoilerplateText(cleaned)) {
+      paragraphs.push(cleaned);
+    }
+  }
+
+  const sections = [];
+  const headingMatches = [...html.matchAll(/<h[23]\b[^>]*>([\s\S]*?)<\/h[23]>/gi)];
+  for (let i = 0; i < headingMatches.length; i++) {
+    const heading = stripHtmlTags(headingMatches[i][1]);
+    if (!heading || isBoilerplateText(heading)) continue;
+    const startIdx = headingMatches[i].index + headingMatches[i][0].length;
+    const endIdx = i + 1 < headingMatches.length ? headingMatches[i + 1].index : html.length;
+    const chunk = html.slice(startIdx, endIdx);
+
+    const bullets = [];
+    const liMatches = chunk.match(/<li\b[^>]*>([\s\S]*?)<\/li>/gi) || [];
+    for (const li of liMatches) {
+      const txt = stripHtmlTags(li);
+      if (txt.length >= 12 && !isBoilerplateText(txt)) {
+        bullets.push(txt);
+      }
+    }
+
+    const secParagraphs = [];
+    const secPMatches = chunk.match(/<p\b[^>]*>([\s\S]*?)<\/p>/gi) || [];
+    for (const p of secPMatches) {
+      const txt = cleanLeadParagraph(stripHtmlTags(p));
+      if (txt.length >= 30 && !isBoilerplateText(txt)) {
+        secParagraphs.push(txt);
+      }
+    }
+
+    if (bullets.length > 0 || secParagraphs.length > 0) {
+      sections.push({ heading, bullets, paragraphs: secParagraphs });
+    }
+  }
+
+  const allBullets = [];
+  const seenBullets = new Set();
+  const liAll = html.match(/<li\b[^>]*>([\s\S]*?)<\/li>/gi) || [];
+  for (const li of liAll) {
+    const txt = stripHtmlTags(li);
+    const key = txt.toLowerCase();
+    if (txt.length >= 12 && !isBoilerplateText(txt) && !seenBullets.has(key)) {
+      seenBullets.add(key);
+      allBullets.push(txt);
+    }
+  }
+
+  return {
+    paragraphs,
+    sections,
+    allBullets,
+    faqs: normalizeFaqs(post?.faq),
+  };
+}
+
+function truncateCleanly(text, maxLen) {
+  const clean = String(text || "").trim();
+  if (clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, maxLen - 3);
+  const lastNewline = slice.lastIndexOf("\n");
+  const lastSentence = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("! "), slice.lastIndexOf("? "));
+  const cut = lastNewline > maxLen * 0.7 ? lastNewline : lastSentence > maxLen * 0.65 ? lastSentence + 1 : slice.lastIndexOf(" ");
+  return `${slice.slice(0, cut > 0 ? cut : maxLen - 3).trimEnd()}...`;
+}
+
+function formatChecklist(items, style = "bullet", limit = 5) {
+  const numIcons = ["1.", "2.", "3.", "4.", "5.", "6."];
+  return items.slice(0, limit).map((item, idx) => {
+    const cleaned = item.replace(/\.+$/, "").trim();
+    if (style === "numbered") return `${numIcons[idx] || `${idx + 1}.`} ${cleaned}`;
+    if (style === "check") return `✅ ${cleaned}`;
+    if (style === "arrow") return `→ ${cleaned}`;
+    return `• ${cleaned}`;
+  }).join("\n");
+}
+
 export function buildLinkedInCommentary(post, siteUrl = DEFAULT_SITE_URL) {
   const baseUrl = siteUrl.replace(/\/+$/, "");
   const articleUrl = `${baseUrl}/blog/${post.slug}`;
   const title = String(post.title || "").trim();
   const desc = String(post.description || "").trim();
+  const tagLabel = String(post.tag || "Study Abroad").trim();
   const hashtags = buildHashtagsForBlog(post).join(" ");
 
-  const trimmedDesc = desc.length > 360 ? `${desc.slice(0, 357).trimEnd()}...` : desc;
-  return `${title}\n\n${trimmedDesc}\n\nRead the full article:\n${articleUrl}\n\n${hashtags}`;
+  const digest = extractBlogDigest(post);
+  const seed = hashString(`${post.slug || ""}:${title}:${post.id || ""}`);
+  const formatIndex = seed % 6;
+
+  const ctaOptions = [
+    `Read the full breakdown & checklist here:\n${articleUrl}`,
+    `Full step-by-step guide + FAQs:\n${articleUrl}`,
+    `Bookmark the complete article for your prep:\n${articleUrl}`,
+    `Check the full guide & key takeaways:\n${articleUrl}`,
+    `Explore the complete guide on our blog:\n${articleUrl}`,
+  ];
+  const isPrepPost = /\b(ielts|pte|toefl|study prep|spoken english)\b/i.test(`${tagLabel} ${title}`);
+  const engagementPrompts = isPrepPost
+    ? [
+        "Which module feels most challenging right now — Listening, Reading, Writing, or Speaking?",
+        "Are you targeting IELTS Academic or PTE for your upcoming intake?",
+        "Save this post if you are preparing for your English proficiency test this month.",
+        "What target band or score do you need for your shortlisted universities?",
+      ]
+    : [
+        "Which intake are you planning for — Fall or Spring?",
+        "Have questions about eligibility or financial docs? Drop them in the comments.",
+        "Share this with someone preparing their overseas application this month.",
+        "What part of the visa or admission process feels most confusing right now?",
+        "Save this post if you are shortlisting universities or preparing documents.",
+      ];
+
+  const cta = ctaOptions[(seed >>> 3) % ctaOptions.length];
+  const promptLine = engagementPrompts[(seed >>> 6) % engagementPrompts.length];
+
+  const leadBody =
+    digest.paragraphs[0] && digest.paragraphs[0] !== desc
+      ? digest.paragraphs[0]
+      : desc;
+  const secondaryPara = digest.paragraphs[1] || "";
+
+  const bulletSections = digest.sections.filter((s) => s.bullets.length > 0);
+  const primarySection = bulletSections[0] || null;
+  const secondarySection = bulletSections[1] || null;
+
+  const topPoints = primarySection ? primarySection.bullets : digest.allBullets.slice(0, 4);
+  const usedSet = new Set(topPoints.map((b) => b.toLowerCase()));
+  const rawExtra = secondarySection
+    ? secondarySection.bullets
+    : digest.allBullets.filter((b) => !usedSet.has(b.toLowerCase()));
+  const extraPoints = rawExtra.filter((b) => !usedSet.has(b.toLowerCase()));
+
+  const topFaq = digest.faqs[0] || null;
+  const blocks = [];
+
+  if (formatIndex === 0) {
+    // Deep-Dive Breakdown
+    blocks.push(title);
+    if (leadBody) blocks.push(leadBody);
+    if (topPoints.length > 0) {
+      const heading = primarySection?.heading || "Key points every applicant should check:";
+      blocks.push(`${heading}\n${formatChecklist(topPoints, "bullet", 4)}`);
+    }
+    if (extraPoints.length > 0) {
+      const heading2 = secondarySection?.heading || "Before you submit your file:";
+      blocks.push(`${heading2}\n${formatChecklist(extraPoints, "check", 4)}`);
+    } else if (secondaryPara) {
+      blocks.push(secondaryPara);
+    }
+  } else if (formatIndex === 1) {
+    // Reality Check / Mistake Prevention
+    blocks.push(`Most applicants focus only on getting an offer letter — and overlook the details that actually decide visa speed and approval.\n\n${title}`);
+    if (leadBody) blocks.push(leadBody);
+    if (topPoints.length > 0) {
+      blocks.push(`What to verify early:\n${formatChecklist(topPoints, "check", 5)}`);
+    }
+    if (topFaq) {
+      blocks.push(`Quick FAQ — ${topFaq.q}\n${topFaq.a}`);
+    } else if (secondaryPara) {
+      blocks.push(secondaryPara);
+    }
+  } else if (formatIndex === 2) {
+    // Numbered Playbook
+    const opener = isPrepPost
+      ? "Preparing for IELTS, PTE, or Spoken English soon? Save this breakdown 📌"
+      : "Planning ahead for upcoming intakes? Save this breakdown 📌";
+    blocks.push(`${opener}\n\n${title}`);
+    if (leadBody) blocks.push(leadBody);
+    const listPool = digest.allBullets.length > 0 ? digest.allBullets : topPoints;
+    if (listPool.length > 0) {
+      blocks.push(`Key takeaways from our latest guide:\n${formatChecklist(listPool, "numbered", 5)}`);
+    }
+    if (extraPoints.length > 0 && listPool !== extraPoints) {
+      blocks.push(`Checklist essentials:\n${formatChecklist(extraPoints, "arrow", 3)}`);
+    }
+  } else if (formatIndex === 3) {
+    // Policy & Benchmark Executive Brief
+    blocks.push(`[${tagLabel}] ${title}`);
+    if (leadBody) blocks.push(leadBody);
+    const benchmarkSection = digest.sections.find((s) => /requirement|benchmark|core/i.test(s.heading)) || secondarySection || primarySection;
+    if (benchmarkSection && benchmarkSection.bullets.length > 0) {
+      blocks.push(`${benchmarkSection.heading}:\n${formatChecklist(benchmarkSection.bullets, "arrow", 4)}`);
+    }
+    const checklistSection = digest.sections.find((s) => /checklist|document/i.test(s.heading));
+    if (checklistSection && checklistSection !== benchmarkSection && checklistSection.bullets.length > 0) {
+      blocks.push(`${checklistSection.heading}:\n${formatChecklist(checklistSection.bullets, "bullet", 4)}`);
+    } else if (topFaq) {
+      blocks.push(`Common question: ${topFaq.q}\n→ ${topFaq.a}`);
+    }
+  } else if (formatIndex === 4) {
+    // Q&A Spotlight
+    if (topFaq) {
+      blocks.push(`"${topFaq.q}"\n\nWe get asked this regularly by students and parents preparing for upcoming intakes.\n\nShort answer: ${topFaq.a}`);
+      blocks.push(`Here is the broader picture from our new guide — ${title}:`);
+    } else {
+      blocks.push(`${title}\n\nHere is what Indian applicants need to know right now:`);
+      if (leadBody) blocks.push(leadBody);
+    }
+    if (digest.allBullets.length > 0) {
+      blocks.push(`Important highlights:\n${formatChecklist(digest.allBullets, "bullet", 5)}`);
+    }
+    if (secondaryPara && topFaq && !secondaryPara.endsWith(":")) {
+      blocks.push(secondaryPara);
+    }
+  } else {
+    // Counselling Desk Field Note
+    blocks.push(`From our counselling desk in Surat — a key update for students and families planning abroad:\n\n${title}`);
+    if (leadBody) blocks.push(leadBody);
+    if (topPoints.length > 0) {
+      blocks.push(`Practical checklist:\n${formatChecklist(topPoints, "check", 4)}`);
+    }
+    if (extraPoints.length > 0) {
+      blocks.push(`Key benchmarks to keep in mind:\n${formatChecklist(extraPoints, "bullet", 3)}`);
+    } else if (topFaq) {
+      blocks.push(`${topFaq.q}\n${topFaq.a}`);
+    }
+  }
+
+  blocks.push(promptLine);
+  blocks.push(cta);
+  blocks.push(hashtags);
+
+  const combined = blocks.filter(Boolean).join("\n\n");
+  if (combined.length <= LINKEDIN_MAX_CHARS) {
+    return combined;
+  }
+
+  // Preserve CTA + hashtags if trimming long body
+  const footer = `\n\n${promptLine}\n\n${cta}\n\n${hashtags}`;
+  const maxBodyLen = Math.max(400, LINKEDIN_MAX_CHARS - footer.length);
+  const bodyOnly = blocks.slice(0, -3).filter(Boolean).join("\n\n");
+  return `${truncateCleanly(bodyOnly, maxBodyLen)}${footer}`;
+}
+
+export async function buildLinkedInCommentaryWithAI({ post, siteUrl = DEFAULT_SITE_URL, groqApiKey = "" }) {
+  const fallback = buildLinkedInCommentary(post, siteUrl);
+  if (!groqApiKey) return fallback;
+
+  const baseUrl = siteUrl.replace(/\/+$/, "");
+  const articleUrl = `${baseUrl}/blog/${post.slug}`;
+  const hashtags = buildHashtagsForBlog(post).join(" ");
+  const digest = extractBlogDigest(post);
+
+  const bodyContextParts = [
+    post.description ? `Summary: ${post.description}` : "",
+    digest.paragraphs.length > 0 ? `Key Paragraphs:\n${digest.paragraphs.slice(0, 3).join("\n")}` : "",
+    digest.allBullets.length > 0 ? `Key Points & Checklist:\n- ${digest.allBullets.slice(0, 8).join("\n- ")}` : "",
+    digest.faqs.length > 0 ? `FAQs:\n${digest.faqs.slice(0, 2).map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n")}` : "",
+  ].filter(Boolean);
+
+  if (bodyContextParts.length === 0) return fallback;
+
+  const angles = [
+    "Start with a crisp reality check or common mistake applicants make, then share concrete takeaways from the article.",
+    "Start with a strong question students/parents ask, answer it clearly, and list 4 practical action steps.",
+    "Write like an experienced study-abroad advisor sharing field insights and key benchmarks (numbers, rules, timelines) from the guide.",
+    "Structure as a skimmable mini-playbook with a bold opening hook, 4-5 concise bullet points, and a thoughtful discussion question.",
+  ];
+  const chosenAngle = angles[hashString(post.slug || post.title || "") % angles.length];
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${groqApiKey}`,
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: "llama-3.3-70b-versatile",
+        temperature: 0.8,
+        max_tokens: 450,
+        messages: [
+          {
+            role: "system",
+            content: `You write high-engagement LinkedIn posts for TESCA Visa Consultancy (Surat, India) based on their full blog articles.
+
+Rules:
+- Length: 180 to 260 words (substantial, informative, easy to scan on LinkedIn — NOT a 2-line stub).
+- Angle for this post: ${chosenAngle}
+- Use short paragraphs (1-2 lines) and clean bullet points (• or ✅ or 1. 2. 3.) with concrete facts/rules from the blog.
+- CRITICAL: LinkedIn does NOT render Markdown. NEVER use **bold**, ## headings, or [text](url). Output clean plain text only.
+- Avoid repetitive AI clichés ("In today's fast-paced world", "game changer", "delve", "unlock your future", "look no further", em-dashes).
+- End with one natural engagement question, then the article URL (${articleUrl}) on its own line, then the hashtags (${hashtags}).
+- Output ONLY the final LinkedIn post text.`,
+          },
+          {
+            role: "user",
+            content: `Title: ${post.title}\nCategory: ${post.tag || "Study Abroad"}\n\n${bodyContextParts.join("\n\n").slice(0, 3200)}`,
+          },
+        ],
+      }),
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) return fallback;
+    const data = await res.json();
+    let text = String(data?.choices?.[0]?.message?.content || "").trim();
+    text = text.replace(/\*\*(.*?)\*\*/g, "$1").replace(/^["']+|["']+$/g, "").trim();
+    if (!text || text.length < 350) return fallback;
+
+    if (!text.includes(articleUrl)) {
+      text = `${text}\n\nRead the full guide:\n${articleUrl}`;
+    }
+    if (!/#[A-Za-z0-9]+/.test(text)) {
+      text = `${text}\n\n${hashtags}`;
+    }
+    return text.length > LINKEDIN_MAX_CHARS ? truncateCleanly(text, LINKEDIN_MAX_CHARS) : text;
+  } catch {
+    clearTimeout(timer);
+    return fallback;
+  }
 }
 
 export function selectThumbnailImageUrl(post, siteUrl = DEFAULT_SITE_URL) {
@@ -295,10 +690,15 @@ export async function createLinkedInArticlePost({
   memberUrn,
   post,
   siteUrl = DEFAULT_SITE_URL,
+  groqApiKey = "",
 }) {
   const baseUrl = siteUrl.replace(/\/+$/, "");
   const canonicalUrl = `${baseUrl}/blog/${post.slug}`;
-  const commentary = buildLinkedInCommentary(post, baseUrl);
+  const commentary = await buildLinkedInCommentaryWithAI({
+    post,
+    siteUrl: baseUrl,
+    groqApiKey,
+  });
   const thumbUrl = selectThumbnailImageUrl(post, baseUrl);
   const thumbnailUrn = await uploadThumbnailAsset({
     accessToken,
@@ -377,6 +777,7 @@ export async function shareBlogPostWithSupabase({
   encryptionKey,
   siteUrl = DEFAULT_SITE_URL,
   allowRetry = true,
+  groqApiKey = "",
 }) {
   if (!post?.id || !post?.slug) {
     return { ok: false, error: "Invalid blog post payload." };
@@ -490,6 +891,7 @@ export async function shareBlogPostWithSupabase({
     memberUrn: conn.member_urn,
     post,
     siteUrl,
+    groqApiKey,
   });
 
   const nowIso = new Date().toISOString();

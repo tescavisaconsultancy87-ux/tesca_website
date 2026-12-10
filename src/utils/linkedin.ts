@@ -202,7 +202,7 @@ export async function publishBlogIdToLinkedIn(blogId: number) {
   const supabase = getSupabaseAdmin();
   const { data: post, error } = await supabase
     .from("blog_posts")
-    .select("id, slug, title, description, tag, date, is_published")
+    .select("id, slug, title, description, tag, date, content, faq, is_published")
     .eq("id", blogId)
     .is("deleted_at", null)
     .maybeSingle();
@@ -222,5 +222,6 @@ export async function publishBlogIdToLinkedIn(blogId: number) {
     encryptionKey: cfg.encryptionKey,
     siteUrl: cfg.siteUrl,
     allowRetry: true,
+    groqApiKey: getEnv("GROQ_API_KEY") || "",
   });
 }
