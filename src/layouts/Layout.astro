@@ -342,9 +342,166 @@ if (isAdminPage) {
 				}
 			}, { passive: true });
 
+			// Instant global click / navigation / API progress bar & tactile tap feedback
+			(function() {
+				if (window.__tescaClickLoaderInit) return;
+				window.__tescaClickLoaderInit = true;
+
+				const CLICKABLE_SELECTOR = 'a, button, [role="button"], input[type="submit"], input[type="button"], summary, [data-clickable], [onclick]';
+				const IGNORED_BG_URL = /(stats|presence|announcements|notifications|posthog|googletagmanager|google-analytics|gtag\/js|clarity\.ms|ingest)/i;
+
+				let mode = 'idle';
+				let progressVal = 0;
+				let lastClickAt = 0;
+				let activeFetches = 0;
+				let progressTimer = null;
+				let hideTimer = null;
+				let safetyTimer = null;
+
+				function getUI() {
+					return {
+						barWrap: document.getElementById('tesca-click-progress'),
+						barFill: document.getElementById('tesca-click-progress-fill'),
+						badge: document.getElementById('tesca-click-badge'),
+						badgeText: document.getElementById('tesca-click-badge-text')
+					};
+				}
+
+				function clearLoaderTimers() {
+					if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+					if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+					if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
+				}
+
+				function setProgressUI(showBar, showBadge, pct, label) {
+					const ui = getUI();
+					if (ui.barWrap && ui.barFill) {
+						ui.barWrap.style.opacity = showBar ? '1' : '0';
+						ui.barFill.style.width = pct + '%';
+					}
+					if (ui.badge) {
+						ui.badge.style.display = showBadge ? 'flex' : 'none';
+						if (label && ui.badgeText) ui.badgeText.textContent = label;
+					}
+				}
+
+				function startActiveBar(nextMode, label) {
+					clearLoaderTimers();
+					mode = nextMode;
+					progressVal = progressVal > 20 && progressVal < 90 ? progressVal : 28;
+					setProgressUI(true, true, progressVal, label || 'Loading...');
+					progressTimer = window.setInterval(() => {
+						if (progressVal < 65) progressVal += 10;
+						else if (progressVal < 86) progressVal += 3.5;
+						else if (progressVal < 94) progressVal += 0.6;
+						setProgressUI(true, true, progressVal);
+					}, 140);
+					safetyTimer = window.setTimeout(() => {
+						activeFetches = 0;
+						finishActiveBar();
+					}, 8000);
+				}
+
+				function finishActiveBar() {
+					clearLoaderTimers();
+					if (mode === 'idle') return;
+					mode = 'idle';
+					progressVal = 100;
+					setProgressUI(true, false, 100);
+					hideTimer = window.setTimeout(() => {
+						progressVal = 0;
+						setProgressUI(false, false, 0);
+					}, 240);
+				}
+
+				function pulseBar() {
+					if (mode === 'nav' || mode === 'fetch') return;
+					clearLoaderTimers();
+					mode = 'pulse';
+					progressVal = 45;
+					setProgressUI(true, false, 45);
+					hideTimer = window.setTimeout(() => {
+						if (mode !== 'pulse') return;
+						setProgressUI(true, false, 100);
+						hideTimer = window.setTimeout(() => {
+							if (mode === 'pulse') {
+								mode = 'idle';
+								progressVal = 0;
+								setProgressUI(false, false, 0);
+							}
+						}, 200);
+					}, 110);
+				}
+
+				function isNavigableLink(anchor, event) {
+					const href = anchor.getAttribute('href');
+					if (!href) return false;
+					if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+					if (anchor.target && anchor.target !== '_self') return false;
+					if (anchor.hasAttribute('download')) return false;
+					if (href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) return false;
+					try {
+						const url = new URL(anchor.href, window.location.href);
+						if (url.origin !== window.location.origin) return false;
+						if (url.pathname === window.location.pathname && url.search === window.location.search) return false;
+						return true;
+					} catch {
+						return false;
+					}
+				}
+
+				document.addEventListener('click', (e) => {
+					const target = e.target;
+					if (!(target instanceof Element)) return;
+					const clickable = target.closest(CLICKABLE_SELECTOR);
+					if (!clickable) return;
+					if (clickable.disabled || clickable.getAttribute('aria-disabled') === 'true') return;
+
+					lastClickAt = Date.now();
+					clickable.setAttribute('data-tap-active', 'true');
+					window.setTimeout(() => {
+						if (clickable.isConnected) clickable.removeAttribute('data-tap-active');
+					}, 280);
+
+					const anchor = clickable.tagName === 'A' ? clickable : target.closest('a');
+					if (anchor && isNavigableLink(anchor, e)) {
+						startActiveBar('nav', 'Loading...');
+					} else {
+						pulseBar();
+					}
+				}, { capture: true });
+
+				document.addEventListener('submit', () => {
+					lastClickAt = Date.now();
+					if (mode !== 'nav') startActiveBar('fetch', 'Processing...');
+				}, { capture: true });
+
+				const origFetch = window.fetch.bind(window);
+				window.fetch = async function(input, init) {
+					const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
+					const isUserTriggered = Date.now() - lastClickAt < 1500 && !IGNORED_BG_URL.test(urlStr);
+					if (!isUserTriggered) return origFetch(input, init);
+
+					activeFetches += 1;
+					if (mode !== 'nav') startActiveBar('fetch', 'Loading...');
+					try {
+						return await origFetch(input, init);
+					} finally {
+						activeFetches = Math.max(0, activeFetches - 1);
+						if (activeFetches === 0 && mode === 'fetch') {
+							finishActiveBar();
+						}
+					}
+				};
+
+				window.__tescaFinishClickLoader = finishActiveBar;
+				window.__tescaStartClickLoader = () => startActiveBar('nav', 'Loading...');
+			})();
+
 			// Client router transition tracking
 			let loaderTimeout;
 			document.addEventListener('astro:before-preparation', () => {
+				if (window.__tescaStartClickLoader) window.__tescaStartClickLoader();
 				clearTimeout(loaderTimeout);
 				loaderTimeout = window.setTimeout(() => {
 					const loader = document.getElementById('global-page-skeleton');
@@ -352,11 +509,12 @@ if (isAdminPage) {
 						loader.style.display = 'flex';
 						loader.classList.remove('opacity-0', 'pointer-events-none');
 					}
-				}, 150); // Delay showing the loader to prevent flashing on fast page loads
+				}, 180);
 			});
 
 			const hideLoader = () => {
 				clearTimeout(loaderTimeout);
+				if (window.__tescaFinishClickLoader) window.__tescaFinishClickLoader();
 				const loader = document.getElementById('global-page-skeleton');
 				if (loader) {
 					loader.classList.add('opacity-0', 'pointer-events-none');
@@ -931,12 +1089,81 @@ if (isAdminPage) {
 				0% { background-position: 200% 0; }
 				100% { background-position: -200% 0; }
 			}
+			#tesca-click-progress {
+				position: fixed;
+				top: 0;
+				left: 0;
+				right: 0;
+				height: 3.5px;
+				z-index: 1000000;
+				pointer-events: none;
+				opacity: 0;
+				transition: opacity 0.18s ease-out;
+				overflow: hidden;
+			}
+			#tesca-click-progress-fill {
+				height: 100%;
+				width: 0%;
+				background: linear-gradient(90deg, #067779, #0d9488, #F08A00);
+				box-shadow: 0 0 10px rgba(13, 148, 136, 0.7);
+				transition: width 0.18s ease-out;
+			}
+			#tesca-click-badge {
+				position: fixed;
+				top: 16px;
+				right: 16px;
+				z-index: 1000000;
+				display: none;
+				align-items: center;
+				gap: 8px;
+				padding: 8px 14px;
+				border-radius: 9999px;
+				background: rgba(255, 255, 255, 0.96);
+				backdrop-filter: blur(10px);
+				border: 1px solid rgba(6, 119, 121, 0.25);
+				box-shadow: 0 6px 22px rgba(6, 119, 121, 0.16);
+				font-size: 12px;
+				font-weight: 700;
+				color: #067779;
+				pointer-events: none;
+			}
+			.tesca-badge-spinner {
+				width: 14px;
+				height: 14px;
+				border-radius: 9999px;
+				border: 2px solid rgba(6, 119, 121, 0.22);
+				border-top-color: #067779;
+				animation: tescaSpin 0.65s linear infinite;
+			}
+			@keyframes tescaSpin {
+				to { transform: rotate(360deg); }
+			}
+			[data-tap-active="true"] {
+				transform: scale(0.97) !important;
+				opacity: 0.84 !important;
+				transition: transform 120ms ease-out, opacity 120ms ease-out !important;
+			}
+			@media (prefers-reduced-motion: reduce) {
+				[data-tap-active="true"] {
+					transform: none !important;
+					opacity: 0.78 !important;
+				}
+			}
 
 		</style>
 	</head>
 	<body
 		class="bg-white text-support-slate min-h-screen flex flex-col antialiased selection:bg-accent-cyan/10 selection:text-accent-blue font-sans"
 	>
+		<!-- Instant Click & Navigation Progress Bar + Corner Loader -->
+		<div id="tesca-click-progress" aria-hidden="true">
+			<div id="tesca-click-progress-fill"></div>
+		</div>
+		<div id="tesca-click-badge" role="status" aria-live="polite">
+			<span class="tesca-badge-spinner" aria-hidden="true"></span>
+			<span id="tesca-click-badge-text">Loading...</span>
+		</div>
+
 		<!-- Global Page Skeleton Loader Overlay -->
 		<div id="global-page-skeleton">
 			<div class="max-w-7xl mx-auto w-full flex items-center justify-between animate-pulse mb-12">
