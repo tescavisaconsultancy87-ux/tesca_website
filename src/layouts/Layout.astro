@@ -348,89 +348,46 @@ if (isAdminPage) {
 				window.__tescaClickLoaderInit = true;
 
 				const CLICKABLE_SELECTOR = 'a, button, [role="button"], input[type="submit"], input[type="button"], summary, [data-clickable], [onclick]';
-				const IGNORED_BG_URL = /(stats|presence|announcements|notifications|posthog|googletagmanager|google-analytics|gtag\/js|clarity\.ms|ingest)/i;
+				const IGNORED_BG_URL = /(stats|presence|announcements|notifications|google-rating|leads-count|health|report-client-error|posthog|googletagmanager|google-analytics|gtag\/js|clarity\.ms|ingest)/i;
 
 				let mode = 'idle';
-				let progressVal = 0;
 				let lastClickAt = 0;
 				let activeFetches = 0;
-				let progressTimer = null;
-				let hideTimer = null;
 				let safetyTimer = null;
 
-				function getUI() {
-					return {
-						barWrap: document.getElementById('tesca-click-progress'),
-						barFill: document.getElementById('tesca-click-progress-fill'),
-						badge: document.getElementById('tesca-click-badge'),
-						badgeText: document.getElementById('tesca-click-badge-text')
-					};
+				function getLoaderEl() {
+					return document.getElementById('tesca-click-badge');
 				}
 
 				function clearLoaderTimers() {
-					if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
-					if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
 					if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
 				}
 
-				function setProgressUI(showBar, showBadge, pct, label) {
-					const ui = getUI();
-					if (ui.barWrap && ui.barFill) {
-						ui.barWrap.style.opacity = showBar ? '1' : '0';
-						ui.barFill.style.width = pct + '%';
+				function setOverlayVisible(visible) {
+					const overlay = getLoaderEl();
+					if (overlay) {
+						overlay.style.display = visible ? 'flex' : 'none';
 					}
-					if (ui.badge) {
-						ui.badge.style.display = showBadge ? 'flex' : 'none';
-						if (label && ui.badgeText) ui.badgeText.textContent = label;
+					if (document.body) {
+						if (visible) document.body.setAttribute('aria-busy', 'true');
+						else document.body.removeAttribute('aria-busy');
 					}
 				}
 
-				function startActiveBar(nextMode, label) {
+				function startActiveLoader(nextMode) {
 					clearLoaderTimers();
 					mode = nextMode;
-					progressVal = progressVal > 20 && progressVal < 90 ? progressVal : 28;
-					setProgressUI(true, true, progressVal, label || 'Loading...');
-					progressTimer = window.setInterval(() => {
-						if (progressVal < 65) progressVal += 10;
-						else if (progressVal < 86) progressVal += 3.5;
-						else if (progressVal < 94) progressVal += 0.6;
-						setProgressUI(true, true, progressVal);
-					}, 140);
+					setOverlayVisible(true);
 					safetyTimer = window.setTimeout(() => {
 						activeFetches = 0;
-						finishActiveBar();
+						finishActiveLoader();
 					}, 8000);
 				}
 
-				function finishActiveBar() {
+				function finishActiveLoader() {
 					clearLoaderTimers();
-					if (mode === 'idle') return;
 					mode = 'idle';
-					progressVal = 100;
-					setProgressUI(true, false, 100);
-					hideTimer = window.setTimeout(() => {
-						progressVal = 0;
-						setProgressUI(false, false, 0);
-					}, 240);
-				}
-
-				function pulseBar() {
-					if (mode === 'nav' || mode === 'fetch') return;
-					clearLoaderTimers();
-					mode = 'pulse';
-					progressVal = 45;
-					setProgressUI(true, false, 45);
-					hideTimer = window.setTimeout(() => {
-						if (mode !== 'pulse') return;
-						setProgressUI(true, false, 100);
-						hideTimer = window.setTimeout(() => {
-							if (mode === 'pulse') {
-								mode = 'idle';
-								progressVal = 0;
-								setProgressUI(false, false, 0);
-							}
-						}, 200);
-					}, 110);
+					setOverlayVisible(false);
 				}
 
 				function isNavigableLink(anchor, event) {
@@ -451,6 +408,12 @@ if (isAdminPage) {
 				}
 
 				document.addEventListener('click', (e) => {
+					if (mode === 'nav' || mode === 'fetch') {
+						e.preventDefault();
+						e.stopPropagation();
+						return;
+					}
+
 					const target = e.target;
 					if (!(target instanceof Element)) return;
 					const clickable = target.closest(CLICKABLE_SELECTOR);
@@ -465,15 +428,18 @@ if (isAdminPage) {
 
 					const anchor = clickable.tagName === 'A' ? clickable : target.closest('a');
 					if (anchor && isNavigableLink(anchor, e)) {
-						startActiveBar('nav', 'Loading...');
-					} else {
-						pulseBar();
+						startActiveLoader('nav');
 					}
 				}, { capture: true });
 
-				document.addEventListener('submit', () => {
+				document.addEventListener('submit', (e) => {
+					if (mode === 'nav' || mode === 'fetch') {
+						e.preventDefault();
+						e.stopPropagation();
+						return;
+					}
 					lastClickAt = Date.now();
-					if (mode !== 'nav') startActiveBar('fetch', 'Processing...');
+					if (mode !== 'nav') startActiveLoader('fetch');
 				}, { capture: true });
 
 				const origFetch = window.fetch.bind(window);
@@ -483,19 +449,19 @@ if (isAdminPage) {
 					if (!isUserTriggered) return origFetch(input, init);
 
 					activeFetches += 1;
-					if (mode !== 'nav') startActiveBar('fetch', 'Loading...');
+					if (mode !== 'nav') startActiveLoader('fetch');
 					try {
 						return await origFetch(input, init);
 					} finally {
 						activeFetches = Math.max(0, activeFetches - 1);
 						if (activeFetches === 0 && mode === 'fetch') {
-							finishActiveBar();
+							finishActiveLoader();
 						}
 					}
 				};
 
-				window.__tescaFinishClickLoader = finishActiveBar;
-				window.__tescaStartClickLoader = () => startActiveBar('nav', 'Loading...');
+				window.__tescaFinishClickLoader = finishActiveLoader;
+				window.__tescaStartClickLoader = () => startActiveLoader('nav');
 			})();
 
 			// Client router transition tracking
@@ -529,6 +495,7 @@ if (isAdminPage) {
 			document.addEventListener('DOMContentLoaded', hideLoader);
 			window.addEventListener('load', hideLoader);
 			document.addEventListener('pageshow', hideLoader);
+			window.addEventListener('popstate', hideLoader);
 			document.addEventListener('astro:after-swap', hideLoader);
 
 			document.addEventListener('astro:page-load', () => {
@@ -1089,51 +1056,38 @@ if (isAdminPage) {
 				0% { background-position: 200% 0; }
 				100% { background-position: -200% 0; }
 			}
-			#tesca-click-progress {
-				position: fixed;
-				top: 0;
-				left: 0;
-				right: 0;
-				height: 3.5px;
-				z-index: 1000000;
-				pointer-events: none;
-				opacity: 0;
-				transition: opacity 0.18s ease-out;
-				overflow: hidden;
-			}
-			#tesca-click-progress-fill {
-				height: 100%;
-				width: 0%;
-				background: linear-gradient(90deg, #067779, #0d9488, #F08A00);
-				box-shadow: 0 0 10px rgba(13, 148, 136, 0.7);
-				transition: width 0.18s ease-out;
-			}
 			#tesca-click-badge {
 				position: fixed;
-				top: 16px;
-				right: 16px;
+				inset: 0;
 				z-index: 1000000;
 				display: none;
 				align-items: center;
-				gap: 8px;
-				padding: 8px 14px;
+				justify-content: center;
+				background: rgba(2, 6, 23, 0.32);
+				backdrop-filter: blur(2px);
+				pointer-events: auto;
+				cursor: wait;
+				user-select: none;
+				touch-action: none;
+			}
+			.tesca-round-loader {
+				width: 56px;
+				height: 56px;
 				border-radius: 9999px;
 				background: rgba(255, 255, 255, 0.96);
-				backdrop-filter: blur(10px);
-				border: 1px solid rgba(6, 119, 121, 0.25);
-				box-shadow: 0 6px 22px rgba(6, 119, 121, 0.16);
-				font-size: 12px;
-				font-weight: 700;
-				color: #067779;
-				pointer-events: none;
+				border: 1px solid rgba(6, 119, 121, 0.16);
+				box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+				display: flex;
+				align-items: center;
+				justify-content: center;
 			}
 			.tesca-badge-spinner {
-				width: 14px;
-				height: 14px;
+				width: 28px;
+				height: 28px;
 				border-radius: 9999px;
-				border: 2px solid rgba(6, 119, 121, 0.22);
+				border: 3px solid rgba(6, 119, 121, 0.2);
 				border-top-color: #067779;
-				animation: tescaSpin 0.65s linear infinite;
+				animation: tescaSpin 0.7s linear infinite;
 			}
 			@keyframes tescaSpin {
 				to { transform: rotate(360deg); }
@@ -1155,13 +1109,12 @@ if (isAdminPage) {
 	<body
 		class="bg-white text-support-slate min-h-screen flex flex-col antialiased selection:bg-accent-cyan/10 selection:text-accent-blue font-sans"
 	>
-		<!-- Instant Click & Navigation Progress Bar + Corner Loader -->
-		<div id="tesca-click-progress" aria-hidden="true">
-			<div id="tesca-click-progress-fill"></div>
-		</div>
-		<div id="tesca-click-badge" role="status" aria-live="polite">
-			<span class="tesca-badge-spinner" aria-hidden="true"></span>
-			<span id="tesca-click-badge-text">Loading...</span>
+		<!-- Centered Round Loader Overlay -->
+		<div id="tesca-click-badge" role="status" aria-live="assertive" aria-busy="true" aria-label="Loading...">
+			<div class="tesca-round-loader">
+				<span class="tesca-badge-spinner" aria-hidden="true"></span>
+			</div>
+			<span class="sr-only">Processing, please wait...</span>
 		</div>
 
 		<!-- Global Page Skeleton Loader Overlay -->
@@ -2614,20 +2567,6 @@ if (isAdminPage) {
 		)}
 
 
-
-		<!-- Beautiful, premium global page loading spinner (matching website brand colors) -->
-		<div id="global-page-loader" class="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/15 backdrop-blur-[2px] opacity-0 pointer-events-none transition-all duration-200">
-			<div class="flex flex-col items-center gap-3">
-				<div class="relative">
-					<!-- Radial Pulse Glow matching brand accent -->
-					<div class="absolute inset-0 rounded-full bg-[#0A7880]/20 blur-md animate-pulse"></div>
-					<svg class="animate-spin w-10 h-10 text-[#0A7880] relative z-10" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-						<circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5"></circle>
-						<path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-					</svg>
-				</div>
-			</div>
-		</div>
 
 		{showNavFooter && !isAdminPage && !isDocumentPage && <PromoPopup />}
 		{showNavFooter && !isAdminPage && !isDocumentPage && <LiveSocialProofTicker client:only="react" />}
