@@ -5,6 +5,7 @@ import Layout from "../../layouts/Layout.astro";
 import AICounsellor from "../../components/AICounsellor";
 import { blogPosts as staticBlogPosts, type BlogPost } from "../../data/blog";
 import { supabase } from "../../utils/supabase";
+import { resolvePostsWithUniqueThumbnails } from "../../utils/blogImages.mjs";
 
 const { slug } = Astro.params;
 
@@ -36,6 +37,7 @@ const normalizeFaq = (faqRaw: any): { q: string; a: string }[] => {
 
 // Try to fetch from Supabase first, then fall back to static data
 let post: BlogPost | null = null;
+let resolvedCoverImage = "";
 
 try {
   const { data, error } = await supabase
@@ -58,6 +60,10 @@ try {
       } catch {
         // Migration not yet applied; retain current count without interrupting render
       }
+    }
+
+    if (data.thumbnail_url) {
+      resolvedCoverImage = String(data.thumbnail_url).trim();
     }
 
     post = {
@@ -99,6 +105,29 @@ if (!post) {
 // TypeScript narrowing: post is guaranteed non-null after the redirect above
 const resolvedPost = post as BlogPost;
 
+// Resolve a unique, content-matched cover image across all posts if not explicitly persisted
+if (!resolvedCoverImage) {
+  try {
+    const { data: listRows } = await supabase
+      .from('blog_posts')
+      .select('id, slug, title, description, tag, created_at')
+      .eq('is_published', true)
+      .is('deleted_at', null)
+      .order('id', { ascending: true })
+      .limit(250);
+
+    const dbSlugs = new Set((listRows || []).map((r: any) => r.slug));
+    const combinedPosts = [
+      ...(listRows || []),
+      ...staticBlogPosts.filter((p) => !dbSlugs.has(p.slug)),
+    ];
+    const thumbMap = resolvePostsWithUniqueThumbnails(combinedPosts);
+    resolvedCoverImage = thumbMap.get(resolvedPost.slug) || resolvePostsWithUniqueThumbnails([resolvedPost]).get(resolvedPost.slug) || "https://tescavisa.com/images/landmarks/uk.jpg";
+  } catch {
+    resolvedCoverImage = resolvePostsWithUniqueThumbnails([resolvedPost]).get(resolvedPost.slug) || "https://tescavisa.com/images/landmarks/uk.jpg";
+  }
+}
+
 const faqSchema = resolvedPost.faq && resolvedPost.faq.length > 0 ? {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -117,7 +146,7 @@ const articleSchema = {
   "@type": "Article",
   "headline": resolvedPost.title,
   "description": resolvedPost.desc,
-  "image": "https://tescavisa.com/images/Tesca_logo.png",
+  "image": resolvedCoverImage,
   "datePublished": new Date(resolvedPost.date).toISOString().split('T')[0],
   "author": {
     "@type": "Organization",
@@ -144,6 +173,7 @@ const SVG = {
 <Layout
   title={`${resolvedPost.title} | TESCA Blog`}
   description={resolvedPost.desc}
+  image={resolvedCoverImage}
 >
   <script is:inline type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
   {faqSchema && <script is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />}
@@ -175,6 +205,19 @@ const SVG = {
         {resolvedPost.desc}
       </p>
     </div>
+
+    <!-- Unique Topic-Matched Cover Image -->
+    <figure class="mb-8 rounded-3xl overflow-hidden border border-slate-200/80 shadow-md bg-slate-100 aspect-[16/9]">
+      <img
+        src={resolvedCoverImage}
+        alt={resolvedPost.title}
+        loading="eager"
+        decoding="async"
+        width="1200"
+        height="675"
+        class="w-full h-full object-cover"
+      />
+    </figure>
 
     <div class="glass-card rounded-[2rem] p-8 md:p-12 bg-white border border-slate-200/80 shadow-md mb-12">
       <article class="prose prose-slate max-w-none prose-sm sm:prose-base font-normal text-slate-700 leading-relaxed space-y-6">

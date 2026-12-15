@@ -31,6 +31,10 @@ import {
   TAG_COLORS,
 } from "./auto-blog-bank.mjs";
 import { shareBlogPostWithSupabase } from "../src/utils/linkedinCore.mjs";
+import {
+  pickUniqueBlogThumbnail,
+  resolvePostsWithUniqueThumbnails,
+} from "../src/utils/blogImages.mjs";
 
 const args = new Set(process.argv.slice(2));
 const DRY_RUN = args.has("--dry-run");
@@ -538,7 +542,7 @@ async function main() {
     });
     const { data, error } = await supabase
       .from("blog_posts")
-      .select("id, slug, title, date, tag, created_at, topic_key, source_url, source")
+      .select("id, slug, title, description, date, tag, created_at, topic_key, source_url, source, thumbnail_url")
       .is("deleted_at", null)
       .order("id", { ascending: false })
       .limit(400);
@@ -548,7 +552,7 @@ async function main() {
       console.warn("[AutoBlog] Extended column select failed, retrying core columns:", error.message);
       const fallback = await supabase
         .from("blog_posts")
-        .select("id, slug, title, date, tag, created_at")
+        .select("id, slug, title, description, date, tag, created_at")
         .is("deleted_at", null)
         .order("id", { ascending: false })
         .limit(400);
@@ -671,6 +675,11 @@ async function main() {
     return;
   }
 
+  const siteUrl = process.env.PUBLIC_SITE_URL || "https://tescavisa.com";
+  const resolvedThumbMap = resolvePostsWithUniqueThumbnails(existingPosts, siteUrl);
+  const usedThumbUrls = new Set(resolvedThumbMap.values());
+  generatedPost.thumbnail_url = pickUniqueBlogThumbnail(generatedPost, usedThumbUrls, siteUrl);
+
   if (DRY_RUN) {
     console.log("\n=== DRY RUN GENERATED POST ===");
     console.log(JSON.stringify({
@@ -690,7 +699,7 @@ async function main() {
 
   if (insertError && /column .* does not exist/i.test(insertError.message)) {
     console.warn("[AutoBlog] Extended columns not yet migrated; inserting core columns only.");
-    const { source, topic_key, source_url, ...corePost } = generatedPost;
+    const { source, topic_key, source_url, thumbnail_url, ...corePost } = generatedPost;
     const retry = await supabase
       .from("blog_posts")
       .insert(corePost)
@@ -738,11 +747,11 @@ async function main() {
     try {
       const liRes = await shareBlogPostWithSupabase({
         supabase,
-        post: insertedPost,
+        post: { ...insertedPost, thumbnail_url: generatedPost.thumbnail_url },
         clientId: process.env.LINKEDIN_CLIENT_ID || "",
         clientSecret: process.env.LINKEDIN_CLIENT_SECRET || "",
         encryptionKey,
-        siteUrl: process.env.PUBLIC_SITE_URL || "https://tescavisa.com",
+        siteUrl,
         allowRetry: true,
         groqApiKey: process.env.GROQ_API_KEY || "",
       });

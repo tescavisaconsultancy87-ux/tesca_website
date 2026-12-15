@@ -11,6 +11,11 @@
  *   - Headers:    X-Restli-Protocol-Version: 2.0.0, LinkedIn-Version: 202611
  */
 
+import {
+  pickUniqueBlogThumbnail,
+  resolvePostsWithUniqueThumbnails,
+} from "./blogImages.mjs";
+
 export const LINKEDIN_API_VERSION = "202611";
 export const LINKEDIN_SCOPES = ["openid", "profile", "w_member_social"];
 export const DEFAULT_SITE_URL = "https://tescavisa.com";
@@ -559,20 +564,8 @@ Rules:
   }
 }
 
-export function selectThumbnailImageUrl(post, siteUrl = DEFAULT_SITE_URL) {
-  const baseUrl = siteUrl.replace(/\/+$/, "");
-  const rawThumb = post.thumbnail_url ? String(post.thumbnail_url).trim() : "";
-  if (rawThumb && /^https?:\/\//i.test(rawThumb)) {
-    return rawThumb;
-  }
-  const combined = `${post.tag || ""} ${post.title || ""}`.toLowerCase();
-  if (/\bvisa|update|bulletin|embassy|ircc|ukvi\b/.test(combined)) {
-    return `${baseUrl}/images/visa_updates_banner.png`;
-  }
-  if (/\bgraduat|university|admission|scholarship\b/.test(combined)) {
-    return `${baseUrl}/images/graduating_students.png`;
-  }
-  return `${baseUrl}/images/caps_in_air.png`;
+export function selectThumbnailImageUrl(post, siteUrl = DEFAULT_SITE_URL, usedUrls = new Set()) {
+  return pickUniqueBlogThumbnail(post, usedUrls, siteUrl);
 }
 
 export async function exchangeAuthCode({ code, redirectUri, clientId, clientSecret }) {
@@ -883,13 +876,53 @@ export async function shareBlogPostWithSupabase({
     }
   }
 
-  // 4. Mark pending to guard against concurrent runs
+  // 4. Resolve a unique, non-repeating content-matched thumbnail across existing blog posts
+  let postForShare = post;
+  try {
+    let allPosts = [];
+    const withThumb = await supabase
+      .from("blog_posts")
+      .select("id, slug, title, description, tag, created_at, thumbnail_url")
+      .is("deleted_at", null)
+      .order("id", { ascending: true })
+      .limit(250);
+
+    if (withThumb.error) {
+      const coreOnly = await supabase
+        .from("blog_posts")
+        .select("id, slug, title, description, tag, created_at")
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .limit(250);
+      allPosts = coreOnly.data || [];
+    } else {
+      allPosts = withThumb.data || [];
+    }
+
+    if (allPosts.length > 0) {
+      const thumbMap = resolvePostsWithUniqueThumbnails(allPosts, siteUrl);
+      const uniqueThumb = thumbMap.get(post.slug) || selectThumbnailImageUrl(post, siteUrl, new Set(thumbMap.values()));
+      postForShare = { ...post, thumbnail_url: uniqueThumb };
+
+      if (!post.thumbnail_url && uniqueThumb && !withThumb.error) {
+        await supabase
+          .from("blog_posts")
+          .update({ thumbnail_url: uniqueThumb })
+          .eq("id", post.id)
+          .is("thumbnail_url", null);
+      }
+    }
+  } catch {
+    // Non-fatal: createLinkedInArticlePost will pick a content-matched thumbnail on its own
+  }
+
+  // 5. Mark pending to guard against concurrent runs
   await recordShareResult({ status: "pending", error_message: null });
 
   const publishRes = await createLinkedInArticlePost({
     accessToken,
     memberUrn: conn.member_urn,
-    post,
+    post: postForShare,
     siteUrl,
     groqApiKey,
   });
