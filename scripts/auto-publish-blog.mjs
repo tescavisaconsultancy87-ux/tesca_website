@@ -548,18 +548,28 @@ async function main() {
       .limit(400);
 
     if (error) {
-      // Graceful retry without new columns if migration hasn't run yet
-      console.warn("[AutoBlog] Extended column select failed, retrying core columns:", error.message);
-      const fallback = await supabase
+      // Graceful retry preserving source/topic_key/source_url first, then core columns only
+      console.warn("[AutoBlog] Extended column select failed, retrying without unmigrated columns:", error.message);
+      const withoutThumb = await supabase
         .from("blog_posts")
-        .select("id, slug, title, description, date, tag, created_at")
+        .select("id, slug, title, description, date, tag, created_at, topic_key, source_url, source")
         .is("deleted_at", null)
         .order("id", { ascending: false })
         .limit(400);
-      if (fallback.error) {
-        throw new Error(`Supabase query failed: ${fallback.error.message}`);
+      if (!withoutThumb.error) {
+        existingPosts = withoutThumb.data || [];
+      } else {
+        const fallback = await supabase
+          .from("blog_posts")
+          .select("id, slug, title, description, date, tag, created_at")
+          .is("deleted_at", null)
+          .order("id", { ascending: false })
+          .limit(400);
+        if (fallback.error) {
+          throw new Error(`Supabase query failed: ${fallback.error.message}`);
+        }
+        existingPosts = fallback.data || [];
       }
-      existingPosts = fallback.data || [];
     } else {
       existingPosts = data || [];
     }
@@ -690,6 +700,11 @@ async function main() {
     return;
   }
 
+  const isMissingColumnError = (err) =>
+    Boolean(err) &&
+    (err.code === "PGRST204" ||
+      /column|schema cache|does not exist/i.test(`${err.message || ""} ${err.details || ""}`));
+
   // Insert into Supabase (with graceful fallback if extended columns aren't migrated yet)
   let { data: insertedPost, error: insertError } = await supabase
     .from("blog_posts")
@@ -697,7 +712,19 @@ async function main() {
     .select("id, slug, title, description, tag, date, content, faq, is_published")
     .single();
 
-  if (insertError && /column .* does not exist/i.test(insertError.message)) {
+  if (isMissingColumnError(insertError)) {
+    console.warn("[AutoBlog] thumbnail_url not yet migrated; retrying insert with metadata columns.");
+    const { thumbnail_url, ...withoutThumbPost } = generatedPost;
+    const retryThumb = await supabase
+      .from("blog_posts")
+      .insert(withoutThumbPost)
+      .select("id, slug, title, description, tag, date, content, faq, is_published")
+      .single();
+    insertedPost = retryThumb.data;
+    insertError = retryThumb.error;
+  }
+
+  if (isMissingColumnError(insertError)) {
     console.warn("[AutoBlog] Extended columns not yet migrated; inserting core columns only.");
     const { source, topic_key, source_url, thumbnail_url, ...corePost } = generatedPost;
     const retry = await supabase
