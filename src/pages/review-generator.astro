@@ -273,6 +273,30 @@ import AICounsellor from "../components/AICounsellor";
             </div>
           </div>
 
+          <!-- Optional Reviewer Name Input -->
+          <div class="space-y-1.5">
+            <label for="reviewer-name-input" class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">
+              5. Your Name <span class="text-slate-400 font-normal">(Optional • Added into review)</span>
+            </label>
+            <div class="relative">
+              <input
+                type="text"
+                id="reviewer-name-input"
+                maxlength="40"
+                autocomplete="name"
+                placeholder="e.g. Aarav Patel (leave blank if optional)"
+                class="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-slate-200 bg-slate-50/80 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white transition-all font-sans min-h-[44px]"
+              />
+              <button
+                type="button"
+                id="clear-name-btn"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
           <!-- Review Output Box -->
           <div class="space-y-2 pt-3 border-t border-slate-100">
             <div class="flex items-center justify-between">
@@ -375,6 +399,9 @@ import AICounsellor from "../components/AICounsellor";
     const quickCopyText = document.getElementById("quick-copy-text") as HTMLSpanElement;
     const copyStatusBadge = document.getElementById("copy-status-badge") as HTMLSpanElement;
     const reviewOutput = document.getElementById("review-output-textarea") as HTMLTextAreaElement;
+    const reviewerNameInput = document.getElementById("reviewer-name-input") as HTMLInputElement | null;
+    const clearNameBtn = document.getElementById("clear-name-btn") as HTMLButtonElement | null;
+    let nameDebounceTimer: number | null = null;
 
     const countryPills = document.querySelectorAll(".country-pill");
     const visaPills = document.querySelectorAll(".visa-pill");
@@ -385,12 +412,17 @@ import AICounsellor from "../components/AICounsellor";
     if (submitBtn.dataset.bound === "1") return;
     submitBtn.dataset.bound = "1";
 
+    function getReviewerName(): string {
+      return reviewerNameInput ? reviewerNameInput.value.trim() : "";
+    }
+
     function getLocalFallback() {
       return getFallbackReview(
         selectedCountries,
         selectedVisaTypes,
         selectedExamPreps,
-        selectedKeywords
+        selectedKeywords,
+        getReviewerName()
       );
     }
 
@@ -424,7 +456,8 @@ import AICounsellor from "../components/AICounsellor";
             countries: selectedCountries,
             visaTypes: selectedVisaTypes,
             examPreps: selectedExamPreps,
-            seoKeywords: selectedKeywords
+            seoKeywords: selectedKeywords,
+            reviewerName: getReviewerName()
           })
         });
 
@@ -498,6 +531,38 @@ import AICounsellor from "../components/AICounsellor";
     bindMultiPillGroup(visaPills, () => selectedVisaTypes, (next) => { selectedVisaTypes = next; });
     bindMultiPillGroup(examPills, () => selectedExamPreps, (next) => { selectedExamPreps = next; });
     bindMultiPillGroup(keywordPills, () => selectedKeywords, (next) => { selectedKeywords = next; });
+
+    // Optional Reviewer Name input handler with 600ms debounce
+    if (reviewerNameInput) {
+      const syncClearBtn = () => {
+        if (!clearNameBtn) return;
+        if (reviewerNameInput.value.trim()) clearNameBtn.classList.remove("hidden");
+        else clearNameBtn.classList.add("hidden");
+      };
+
+      reviewerNameInput.addEventListener("input", () => {
+        syncClearBtn();
+        if (nameDebounceTimer) window.clearTimeout(nameDebounceTimer);
+        nameDebounceTimer = window.setTimeout(() => {
+          generateReview(regenerateBtn);
+        }, 600);
+      });
+
+      reviewerNameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (nameDebounceTimer) window.clearTimeout(nameDebounceTimer);
+          generateReview(regenerateBtn);
+        }
+      });
+
+      clearNameBtn?.addEventListener("click", () => {
+        reviewerNameInput.value = "";
+        syncClearBtn();
+        if (nameDebounceTimer) window.clearTimeout(nameDebounceTimer);
+        generateReview(regenerateBtn);
+      });
+    }
 
     // Regenerate variation button click
     regenerateBtn.addEventListener("click", () => {

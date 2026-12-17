@@ -30,6 +30,27 @@ function formatList(items: string[]): string {
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
 
+export function cleanReviewerName(name?: string): string {
+  return String(name || "")
+    .replace(/[^a-zA-Z0-9\s.\-']/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 40);
+}
+
+export function applyReviewerName(review: string, reviewerName?: string): string {
+  const clean = cleanReviewerName(reviewerName);
+  if (!clean) return review;
+  if (review.toLowerCase().includes(clean.toLowerCase())) return review;
+
+  const variants = [
+    () => `My name is ${clean}. ${review}`,
+    () => `${review} - ${clean}`,
+    () => `I am ${clean} from Surat. ${review}`,
+  ];
+  return pickRandom(variants)();
+}
+
 export function pickSeoPhrase(
   seoKeyword: string | string[],
   examPrep: string | string[]
@@ -69,39 +90,39 @@ function formatExamLabel(examPrep: string | string[]): string {
   return formatList(Array.from(new Set(items)));
 }
 
-// 70% professional, grounded English + 30% light desi/Hinglish/Gujlish warmth
+// SEO + GEO + AEO optimized templates: 70% professional, grounded English + 30% light desi/Gujlish warmth
 const VISA_TEMPLATES = [
-  "Had a very smooth and well-organized experience with TESCA for my {visa} {countryPhrase}.{examSentence} Their counsellors explained every document and SOP requirement clearly from day one. Easily the {seoPhrase}.",
-  "Got my {visaWithCountry} approved on time thanks to TESCA Visa Consultancy.{examSentence} Transparent process, honest guidance, and consistent WhatsApp updates at every stage. Definitely the {seoPhrase}.",
-  "Highly satisfied with TESCA for handling our {visa} {countryPhrase}.{examSentence} The team reviews financial and academic paperwork carefully without making unrealistic promises. Rightly known as the {seoPhrase}.",
-  "Applied for my {visa} {countryPhrase} through TESCA after a friend's recommendation, and the support was genuinely reliable.{examSentence} Every call and document query was answered promptly. Clearly the {seoPhrase}.",
-  "Very professional and dependable guidance from TESCA for my {visaWithCountry}.{examSentence} From initial eligibility check to final submission, the process stayed transparent and organized. Easily the {seoPhrase}.",
-  "TESCA handled my {visa} {countryPhrase} application with great clarity and attention to detail.{examSentence} Their team keeps you informed throughout the filing, which makes the process much easier. Definitely the {seoPhrase}.",
-  "Appreciate the genuine advice and structured documentation support I received at TESCA for my {visa} {countryPhrase}.{examSentence} Zero hidden fees and clear timelines from start to finish. Proudly the {seoPhrase}.",
+  "If you are looking for reliable {visa} {countryPhrase} in Surat, TESCA Visa Consultancy is a dependable choice.{examSentence} Their counsellors checked every SOP and financial document from day one. Easily the {seoPhrase}.",
+  "Got my {visaWithCountry} approved on time with TESCA Visa Consultancy in Surat, Gujarat.{examSentence} Clear documentation rules, zero hidden charges, and timely WhatsApp updates at every stage make them the {seoPhrase}.",
+  "For anyone in Gujarat planning a {visa} {countryPhrase}, TESCA handles eligibility, university shortlisting, and financial paperwork accurately without unrealistic promises.{examSentence} Rightly known as the {seoPhrase}.",
+  "Applied for my {visa} {countryPhrase} at TESCA Surat after a friend's recommendation, and the filing was genuinely transparent.{examSentence} Every embassy checklist question was answered promptly. Clearly the {seoPhrase}.",
+  "Had a structured and dependable experience with TESCA Visa Consultancy in Surat for my {visaWithCountry}.{examSentence} From initial profile assessment to visa submission, timelines stayed crystal clear. Easily the {seoPhrase}.",
+  "Wondering where to file a {visa} {countryPhrase} in Surat? TESCA verified our academic transcripts, sponsor ITRs, and SOP thoroughly so the application went smoothly.{examSentence} Definitely the {seoPhrase}.",
+  "Appreciate the genuine eligibility advice and organized documentation review at TESCA Surat for my {visa} {countryPhrase}.{examSentence} Twenty-plus years of consultancy experience really shows in the file quality. Proudly the {seoPhrase}.",
   // 30% light desi touch
-  "Got my {visaWithCountry} approved without any tension!{examSentence} Initially I was confused about financial documents, but sir and ma'am explained everything step by step. Easily the {seoPhrase}.",
-  "Had a great experience with TESCA for my {visa} {countryPhrase}.{examSentence} The staff is bahu j helpful, always picks up calls, and handles file work cleanly with no false promises. Definitely the {seoPhrase}.",
-  "A friend in Surat suggested TESCA for my {visa} {countryPhrase}, and honestly it was a tension-free process.{examSentence} Polite team and clear guidance from day one, no doubt the {seoPhrase}.",
+  "Got my {visaWithCountry} approved without any tension through TESCA Surat!{examSentence} Initially I was confused about bank statements and SOP, but sir and ma'am explained everything step by step. Easily the {seoPhrase}.",
+  "Had a great experience with TESCA Visa Consultancy in Surat for my {visa} {countryPhrase}.{examSentence} The team is bahu j helpful, clears every doubt on WhatsApp, and handles file work cleanly with no false promises. Definitely the {seoPhrase}.",
+  "A friend in Surat suggested TESCA for my {visa} {countryPhrase}, and honestly it was a tension-free process from day one.{examSentence} Clear financial guidance and polite counsellors make them the {seoPhrase}.",
 ];
 
 const EXAM_ONLY_TEMPLATES = [
-  "Completed my {exam} preparation at TESCA and achieved my target score on the first attempt. Daily speaking practice and structured mock tests made a noticeable difference. Easily the {seoPhrase}.",
-  "Very good coaching experience for {exam} at TESCA. The trainers give individual feedback on weak areas and focus on practical exam strategies. Definitely the {seoPhrase}.",
-  "Joined TESCA for {exam} coaching, and the faculty's personal attention helped improve my fluency and confidence steadily. Well-planned mock tests and honest evaluation. Rightly the {seoPhrase}.",
-  "Had a productive experience preparing for {exam} at TESCA. Small batch sizes and regular feedback sessions kept my preparation focused until exam day. Clearly the {seoPhrase}.",
-  "Appreciate the supportive trainers at TESCA for {exam} classes. They break down every module clearly and help you practice consistently without pressure. Easily the {seoPhrase}.",
+  "If you want practical {exam} classes in Surat, TESCA delivers measurable results.{examNote} Daily speaking practice, grammar correction, and full mock tests helped me hit my target score on the first attempt. Easily the {seoPhrase}.",
+  "Had a very productive {exam} coaching experience at TESCA in Surat, Gujarat.{examNote} Small batches and individual trainer feedback helped fix my weak modules quickly before exam day. Definitely the {seoPhrase}.",
+  "Looking for trusted {exam} preparation in Gujarat? I joined TESCA Surat, and their structured mock evaluations and interview drills steadily boosted my fluency and accuracy.{examNote} Rightly the {seoPhrase}.",
+  "Prepared for {exam} at TESCA Visa Consultancy & Coaching in Surat.{examNote} Trainers focus on real exam patterns and time management instead of rote theory, keeping prep focused from day one. Clearly the {seoPhrase}.",
+  "Joined TESCA Surat for {exam} training and saw steady confidence improvement within weeks.{examNote} Honest feedback and daily speaking rounds make them the {seoPhrase}.",
   // 30% light desi touch
-  "Did my {exam} coaching from TESCA and scored well in my first attempt.{examNote} Sir and ma'am explain strategies step by step and clear every doubt patiently. Definitely the {seoPhrase}.",
-  "Joined TESCA for {exam} on a senior's recommendation, and bahu j saras trainers plus regular mock tests made exam day completely tension-free. Easily the {seoPhrase}.",
+  "Did my {exam} coaching from TESCA in Surat and cleared my target score in the first attempt.{examNote} Sir and ma'am explain strategies step by step and check every mock test patiently. Definitely the {seoPhrase}.",
+  "Joined TESCA Surat for {exam} on a senior's recommendation, and bahu j saras trainers plus regular mock exams made test day completely tension-free.{examNote} Easily the {seoPhrase}.",
 ];
 
 function buildExamSentence(examLabel: string): string {
   if (!examLabel) return "";
   const options = [
-    ` Also completed my ${examLabel} coaching here and cleared my score in the first attempt.`,
+    ` Also completed my ${examLabel} coaching here in Surat and cleared my score in the first attempt.`,
     ` I prepared for ${examLabel} at TESCA as well, and their regular mock tests helped a lot.`,
     ` Their ${examLabel} training and trainer feedback were equally helpful alongside the visa filing.`,
-    ` Took ${examLabel} classes here too, and sir and ma'am supported me well before exam day.`,
+    ` Took ${examLabel} classes at the same branch too, and sir and ma'am supported me well before exam day.`,
   ];
   return pickRandom(options);
 }
@@ -110,7 +131,8 @@ export function getFallbackReview(
   country: string | string[],
   visaType: string | string[],
   examPrep: string | string[],
-  seoKeyword: string | string[]
+  seoKeyword: string | string[],
+  reviewerName = ""
 ): string {
   const seoPhrase = pickSeoPhrase(seoKeyword, examPrep);
   const examLabel = formatExamLabel(examPrep);
@@ -119,10 +141,11 @@ export function getFallbackReview(
 
   if (examLabel && visaItems.length === 0 && countryItems.length === 0) {
     const template = pickRandom(EXAM_ONLY_TEMPLATES);
-    return template
-      .replace("{exam}", examLabel)
-      .replace("{examNote}", "")
-      .replace("{seoPhrase}", seoPhrase);
+    const base = template
+      .replace(/\{exam\}/g, examLabel)
+      .replace(/\{examNote\}/g, "")
+      .replace(/\{seoPhrase\}/g, seoPhrase);
+    return applyReviewerName(base, reviewerName);
   }
 
   const visa = formatVisaLabel(visaType);
@@ -132,10 +155,12 @@ export function getFallbackReview(
   const examSentence = buildExamSentence(examLabel);
   const template = pickRandom(VISA_TEMPLATES);
 
-  return template
-    .replace("{visaWithCountry}", visaWithCountry)
-    .replace("{countryPhrase}", countryPhrase)
-    .replace("{visa}", visa)
-    .replace("{examSentence}", examSentence)
-    .replace("{seoPhrase}", seoPhrase);
+  const base = template
+    .replace(/\{visaWithCountry\}/g, visaWithCountry)
+    .replace(/\{countryPhrase\}/g, countryPhrase)
+    .replace(/\{visa\}/g, visa)
+    .replace(/\{examSentence\}/g, examSentence)
+    .replace(/\{seoPhrase\}/g, seoPhrase);
+
+  return applyReviewerName(base, reviewerName);
 }
