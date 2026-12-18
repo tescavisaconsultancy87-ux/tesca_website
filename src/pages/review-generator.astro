@@ -273,39 +273,6 @@ import AICounsellor from "../components/AICounsellor";
             </div>
           </div>
 
-          <!-- Review Language Preference -->
-          <div class="space-y-2">
-            <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase tracking-wider font-sans">
-              5. Review Language <span class="text-slate-400 font-normal">(English / ગુજરાતી / हिन्दी)</span>
-            </label>
-            <div class="grid grid-cols-3 gap-2" id="language-grid">
-              <button
-                type="button"
-                data-value="en"
-                aria-pressed="true"
-                class="language-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-indigo-600 border-indigo-600 text-white shadow-xs min-h-[44px]"
-              >
-                <span>🇬🇧 English</span>
-              </button>
-              <button
-                type="button"
-                data-value="gu"
-                aria-pressed="false"
-                class="language-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[44px]"
-              >
-                <span>🇮🇳 ગુજરાતી</span>
-              </button>
-              <button
-                type="button"
-                data-value="hi"
-                aria-pressed="false"
-                class="language-pill flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all hover:bg-slate-100 active:scale-95 cursor-pointer bg-slate-50/80 border-slate-200 text-slate-700 min-h-[44px]"
-              >
-                <span>🇮🇳 हिन्दी</span>
-              </button>
-            </div>
-          </div>
-
           <!-- Review Output Box -->
           <div class="space-y-2 pt-3 border-t border-slate-100">
             <div class="flex items-center justify-between">
@@ -393,14 +360,13 @@ import AICounsellor from "../components/AICounsellor";
 </Layout>
 
 <script>
-  import { getFallbackReview, type ReviewLanguage } from "../data/reviewFallbacks";
+  import { getFallbackReview } from "../data/reviewFallbacks";
 
   function setupReviewGenerator() {
     let selectedCountries: string[] = [];
     let selectedVisaTypes: string[] = [];
     let selectedExamPreps: string[] = [];
     let selectedKeywords: string[] = [];
-    let selectedLanguage: ReviewLanguage = "en";
     let activeController: AbortController | null = null;
 
     const submitBtn = document.getElementById("submit-btn") as HTMLButtonElement;
@@ -414,7 +380,6 @@ import AICounsellor from "../components/AICounsellor";
     const visaPills = document.querySelectorAll(".visa-pill");
     const examPills = document.querySelectorAll(".exam-pill");
     const keywordPills = document.querySelectorAll(".keyword-pill");
-    const languagePills = document.querySelectorAll(".language-pill");
 
     if (!reviewOutput || !submitBtn || !regenerateBtn) return;
     if (submitBtn.dataset.bound === "1") return;
@@ -425,8 +390,7 @@ import AICounsellor from "../components/AICounsellor";
         selectedCountries,
         selectedVisaTypes,
         selectedExamPreps,
-        selectedKeywords,
-        selectedLanguage
+        selectedKeywords
       );
     }
 
@@ -460,8 +424,7 @@ import AICounsellor from "../components/AICounsellor";
             countries: selectedCountries,
             visaTypes: selectedVisaTypes,
             examPreps: selectedExamPreps,
-            seoKeywords: selectedKeywords,
-            language: selectedLanguage
+            seoKeywords: selectedKeywords
           })
         });
 
@@ -535,27 +498,6 @@ import AICounsellor from "../components/AICounsellor";
     bindMultiPillGroup(visaPills, () => selectedVisaTypes, (next) => { selectedVisaTypes = next; });
     bindMultiPillGroup(examPills, () => selectedExamPreps, (next) => { selectedExamPreps = next; });
     bindMultiPillGroup(keywordPills, () => selectedKeywords, (next) => { selectedKeywords = next; });
-
-    // Single-select Review Language handler
-    languagePills.forEach((pill) => {
-      pill.addEventListener("click", () => {
-        const val = (pill.getAttribute("data-value") || "en") as ReviewLanguage;
-        if (val === selectedLanguage) return;
-        selectedLanguage = val;
-        languagePills.forEach((p) => {
-          const isMatch = (p.getAttribute("data-value") || "en") === selectedLanguage;
-          p.setAttribute("aria-pressed", isMatch ? "true" : "false");
-          if (isMatch) {
-            p.classList.remove(...inactiveStyles);
-            p.classList.add(...activeStyles);
-          } else {
-            p.classList.remove(...activeStyles);
-            p.classList.add(...inactiveStyles);
-          }
-        });
-        generateReview(regenerateBtn);
-      });
-    });
 
     // Regenerate variation button click
     regenerateBtn.addEventListener("click", () => {
