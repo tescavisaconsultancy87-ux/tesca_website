@@ -2074,6 +2074,7 @@ if (isAdminPage) {
 				// No announcements → remove the bar and reclaim its reserved top padding.
 				const collapseAnnBar = () => {
 					annBarEl?.remove();
+					document.documentElement.dataset.noAnnouncement = "true";
 					mainContentEl?.classList.remove("pt-[92px]", "md:pt-[104px]");
 					mainContentEl?.classList.add("pt-[68px]", "md:pt-[80px]");
 				};

@@ -148,7 +148,7 @@ if (causesRes.error) {
 >
   
   {/* ==================== HERO SECTION ==================== */}
-  <section class="relative min-h-[68vh] lg:min-h-[76vh] flex flex-col items-center justify-center px-6 md:px-8 pt-12 pb-12 md:pt-16 md:pb-14 bg-slate-950 overflow-hidden text-left font-sans">
+  <section class="relative hero-viewport flex flex-col items-center justify-center px-6 md:px-8 pt-10 pb-24 sm:py-12 md:pt-14 md:pb-16 bg-slate-950 overflow-hidden text-left font-sans">
     
     <!-- Hero Background Video (GTC-style multi-tier faststart ladder + instant WebP poster + zero-flash reveal) -->
     <div class="absolute inset-0 z-0 pointer-events-none" style="contain: layout paint;">
@@ -1011,6 +1011,28 @@ Expert guidance, top universities, and visa success—everything you need to tak
 <style>
   .text-glow-accent {
     text-shadow: 0 0 20px rgba(240, 138, 0, 0.25);
+  }
+
+  /* Match exact remaining viewport height below header so no white gap appears above the fold */
+  .hero-viewport {
+    min-height: calc(100vh - 92px);
+    min-height: calc(100svh - 92px);
+  }
+  @media (min-width: 768px) {
+    .hero-viewport {
+      min-height: calc(100vh - 104px);
+      min-height: calc(100svh - 104px);
+    }
+  }
+  :global(html[data-no-announcement="true"]) .hero-viewport {
+    min-height: calc(100vh - 68px);
+    min-height: calc(100svh - 68px);
+  }
+  @media (min-width: 768px) {
+    :global(html[data-no-announcement="true"]) .hero-viewport {
+      min-height: calc(100vh - 80px);
+      min-height: calc(100svh - 80px);
+    }
   }
 </style>
 
