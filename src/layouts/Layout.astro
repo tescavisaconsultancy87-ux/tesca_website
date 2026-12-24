@@ -377,9 +377,15 @@ if (isAdminPage) {
 				function startActiveLoader(nextMode) {
 					clearLoaderTimers();
 					mode = nextMode;
+					if (nextMode === 'nav') {
+						// Clear click timestamp so mount-time fetches on the next page never re-trigger the loader
+						lastClickAt = 0;
+						activeFetches = 0;
+					}
 					setOverlayVisible(true);
 					safetyTimer = window.setTimeout(() => {
 						activeFetches = 0;
+						lastClickAt = 0;
 						finishActiveLoader();
 					}, 8000);
 				}
@@ -387,6 +393,8 @@ if (isAdminPage) {
 				function finishActiveLoader() {
 					clearLoaderTimers();
 					mode = 'idle';
+					lastClickAt = 0;
+					activeFetches = 0;
 					setOverlayVisible(false);
 				}
 
@@ -445,11 +453,18 @@ if (isAdminPage) {
 				const origFetch = window.fetch.bind(window);
 				window.fetch = async function(input, init) {
 					const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
-					const isUserTriggered = Date.now() - lastClickAt < 1500 && !IGNORED_BG_URL.test(urlStr);
+					const method = ((init && init.method) || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+					const isMutation = method !== 'GET' && method !== 'HEAD';
+					const isUserTriggered =
+						mode !== 'nav' &&
+						lastClickAt > 0 &&
+						Date.now() - lastClickAt < 700 &&
+						isMutation &&
+						!IGNORED_BG_URL.test(urlStr);
 					if (!isUserTriggered) return origFetch(input, init);
 
 					activeFetches += 1;
-					if (mode !== 'nav') startActiveLoader('fetch');
+					startActiveLoader('fetch');
 					try {
 						return await origFetch(input, init);
 					} finally {
@@ -461,35 +476,18 @@ if (isAdminPage) {
 				};
 
 				window.__tescaFinishClickLoader = finishActiveLoader;
-				window.__tescaStartClickLoader = () => startActiveLoader('nav');
+				window.__tescaStartClickLoader = () => {
+					if (mode !== 'nav') startActiveLoader('nav');
+				};
 			})();
 
-			// Client router transition tracking
-			let loaderTimeout;
+			// Single unified client-router transition tracking (prevents loader -> page -> loader double flash)
 			document.addEventListener('astro:before-preparation', () => {
 				if (window.__tescaStartClickLoader) window.__tescaStartClickLoader();
-				clearTimeout(loaderTimeout);
-				loaderTimeout = window.setTimeout(() => {
-					const loader = document.getElementById('global-page-skeleton');
-					if (loader) {
-						loader.style.display = 'flex';
-						loader.classList.remove('opacity-0', 'pointer-events-none');
-					}
-				}, 180);
 			});
 
 			const hideLoader = () => {
-				clearTimeout(loaderTimeout);
 				if (window.__tescaFinishClickLoader) window.__tescaFinishClickLoader();
-				const loader = document.getElementById('global-page-skeleton');
-				if (loader) {
-					loader.classList.add('opacity-0', 'pointer-events-none');
-					setTimeout(() => {
-						if (loader.classList.contains('opacity-0')) {
-							loader.style.display = 'none';
-						}
-					}, 500);
-				}
 			};
 
 			document.addEventListener('DOMContentLoaded', hideLoader);
@@ -1030,32 +1028,7 @@ if (isAdminPage) {
 				animation: toastOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 			}
 
-			/* Global Page Skeleton Loader Overlay */
-			#global-page-skeleton {
-				position: fixed;
-				inset: 0;
-				z-index: 999999;
-				background-color: #FFFFFF;
-				display: flex;
-				flex-direction: column;
-				padding: 24px;
-				pointer-events: none;
-				transition: opacity 0.5s ease-out;
-			}
-			@media (min-width: 768px) {
-				#global-page-skeleton {
-					padding: 48px;
-				}
-			}
-			.shimmer {
-				background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
-				background-size: 200% 100%;
-				animation: shimmerRun 1.5s infinite linear;
-			}
-			@keyframes shimmerRun {
-				0% { background-position: 200% 0; }
-				100% { background-position: -200% 0; }
-			}
+			/* Global Page Skeleton Loader removed — unified on #tesca-click-badge */
 			#tesca-click-badge {
 				position: fixed;
 				inset: 0;
@@ -1117,63 +1090,6 @@ if (isAdminPage) {
 			<span class="sr-only">Processing, please wait...</span>
 		</div>
 
-		<!-- Global Page Skeleton Loader Overlay -->
-		<div id="global-page-skeleton">
-			<div class="max-w-7xl mx-auto w-full flex items-center justify-between animate-pulse mb-12">
-				<div class="w-32 h-8 bg-slate-100 rounded-lg shimmer"></div>
-				<div class="hidden md:flex gap-6">
-					<div class="w-20 h-4 bg-slate-100 rounded-md shimmer"></div>
-					<div class="w-20 h-4 bg-slate-100 rounded-md shimmer"></div>
-					<div class="w-20 h-4 bg-slate-100 rounded-md shimmer"></div>
-				</div>
-				<div class="w-32 h-10 bg-slate-100 rounded-full shimmer"></div>
-			</div>
-			<div class="max-w-7xl mx-auto w-full flex-grow space-y-12 animate-pulse">
-				<div class="h-64 bg-slate-50 border border-slate-100 rounded-3xl w-full flex flex-col justify-center p-8 space-y-4">
-					<div class="h-8 bg-slate-100 rounded-md w-1/3 shimmer"></div>
-					<div class="h-4 bg-slate-100 rounded-md w-1/2 shimmer"></div>
-					<div class="h-4 bg-slate-100 rounded-md w-1/4 shimmer"></div>
-				</div>
-				<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-					<div class="h-48 bg-slate-50 border border-slate-100 rounded-2xl p-6 space-y-4">
-						<div class="w-12 h-12 bg-slate-100 rounded-xl shimmer"></div>
-						<div class="h-4 bg-slate-100 rounded-md w-3/4 shimmer"></div>
-						<div class="h-3 bg-slate-100 rounded-md w-1/2 shimmer"></div>
-					</div>
-					<div class="h-48 bg-slate-50 border border-slate-100 rounded-2xl p-6 space-y-4">
-						<div class="w-12 h-12 bg-slate-100 rounded-xl shimmer"></div>
-						<div class="h-4 bg-slate-100 rounded-md w-3/4 shimmer"></div>
-						<div class="h-3 bg-slate-100 rounded-md w-1/2 shimmer"></div>
-					</div>
-					<div class="h-48 bg-slate-50 border border-slate-100 rounded-2xl p-6 space-y-4">
-						<div class="w-12 h-12 bg-slate-100 rounded-xl shimmer"></div>
-						<div class="h-4 bg-slate-100 rounded-md w-3/4 shimmer"></div>
-						<div class="h-3 bg-slate-100 rounded-md w-1/2 shimmer"></div>
-					</div>
-				</div>
-			</div>
-		</div>
-		<script is:inline>
-			(function() {
-				function hideGlobalSkeleton() {
-					var loader = document.getElementById('global-page-skeleton');
-					if (loader) {
-						loader.classList.add('opacity-0', 'pointer-events-none');
-						setTimeout(function() {
-							if (loader.classList.contains('opacity-0')) {
-								loader.style.display = 'none';
-							}
-						}, 500);
-					}
-				}
-				if (document.readyState === 'interactive' || document.readyState === 'complete') {
-					hideGlobalSkeleton();
-				} else {
-					document.addEventListener('DOMContentLoaded', hideGlobalSkeleton);
-					window.addEventListener('load', hideGlobalSkeleton);
-				}
-			})();
-		</script>
 		<!-- Skip to Content Accessibility -->
 		<a
 			href="#main-content"
@@ -2284,18 +2200,7 @@ if (isAdminPage) {
 					rafId = requestAnimationFrame(raf);
 				}
 
-				// 3. Global Page Skeleton Fade Out
-				const skeleton = document.getElementById("global-page-skeleton");
-				if (skeleton) {
-					setTimeout(() => {
-						skeleton.style.opacity = "0";
-						setTimeout(() => {
-							skeleton.remove();
-						}, 500);
-					}, 450);
-				}
-
-				// 4. Alert Auto-Fade & Session Storage Alerts
+				// 3. Alert Auto-Fade & Session Storage Alerts
 				const handleAlerts = () => {
 					const mainEl = document.querySelector("main");
 					if (!mainEl) return;

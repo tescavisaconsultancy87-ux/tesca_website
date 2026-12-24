@@ -126,7 +126,9 @@ if (updatesRes.error) {
     };
   });
 
-  visaUpdates = mapped.sort((a, b) => b._timestamp - a._timestamp);
+  visaUpdates = mapped
+    .sort((a, b) => (b._timestamp - a._timestamp) || ((b.id || 0) - (a.id || 0)))
+    .slice(0, 5);
 }
 
 const uniqueYears = Array.from(new Set(visaUpdates.map(u => u._year)))
@@ -1170,10 +1172,8 @@ Expert guidance, top universities, and visa success—everything you need to tak
   }
 
   document.addEventListener('astro:before-swap', () => {
-    if (heroVideoObserver) {
-      heroVideoObserver.disconnect();
-      heroVideoObserver = null;
-    }
+    cleanupHeroVideo?.();
+    cleanupHeroVideo = null;
   });
 
   // Bind to page load event
