@@ -150,33 +150,31 @@ if (causesRes.error) {
   {/* ==================== HERO SECTION ==================== */}
   <section class="relative min-h-[68vh] lg:min-h-[76vh] flex flex-col items-center justify-center px-6 md:px-8 pt-12 pb-12 md:pt-16 md:pb-14 bg-slate-950 overflow-hidden text-left font-sans">
     
-    <!-- Hero Background Video (ultra-light 480p faststart muted reel + instant matching poster) -->
+    <!-- Hero Background Video (GTC-style multi-tier faststart ladder + instant WebP poster + zero-flash reveal) -->
     <div class="absolute inset-0 z-0 pointer-events-none" style="contain: layout paint;">
       <img
+        id="hero-bg-poster"
         src="/images/hero-poster.webp"
         alt=""
         aria-hidden="true"
-        width="854"
-        height="480"
+        width="1280"
+        height="720"
         fetchpriority="high"
         decoding="async"
-        class="w-full h-full object-cover object-[center_35%] block"
+        class="w-full h-full object-cover object-[center_35%] block transition-opacity duration-500"
       />
       <video
         id="hero-bg-video"
-        autoplay
         muted
         loop
         playsinline
         disablepictureinpicture
         disableRemotePlayback
-        preload="auto"
+        preload="none"
         poster="/images/hero-poster.webp"
         aria-label="TESCA Visa Consultancy office video"
         class="absolute inset-0 w-full h-full object-cover object-[center_35%] block opacity-0 transition-opacity duration-500"
-      >
-        <source src="/VIDEO/tesca-hero-bg.mp4?v=3" type="video/mp4" />
-      </video>
+      ></video>
       <!-- Single unified gradient scrim so hero text stays readable with minimal compositing cost -->
       <div
         class="absolute inset-0 z-10 pointer-events-none"
@@ -338,7 +336,7 @@ if (causesRes.error) {
         <div class="lg:col-span-5 flex flex-col justify-between space-y-8">
           <div class="rounded-2xl border border-accent-indigo overflow-hidden bg-accent-indigo shadow-md">
             <img 
-              src="/images/graduating_students.png" 
+              src="/images/graduating_students.webp" 
               alt="Classmates celebrating in gowns" 
               class="w-full h-[320px] object-cover" 
               loading="lazy"
@@ -380,7 +378,7 @@ if (causesRes.error) {
 
           <div class="rounded-2xl border border-accent-indigo overflow-hidden bg-accent-indigo shadow-md max-w-lg">
             <img 
-              src="/images/caps_in_air.png" 
+              src="/images/caps_in_air.webp" 
               alt="Graduates throwing caps in air" 
               class="w-full h-[320px] object-cover" 
               loading="lazy"
@@ -806,7 +804,7 @@ if (causesRes.error) {
         {/* Left Column: Campus architecture photo */}
         <div class="lg:col-span-5 rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-sm p-3">
           <img 
-            src="/images/red_brick.png" 
+            src="/images/red_brick.webp" 
             alt="Classic red brick university hall" 
             class="w-full h-full min-h-[300px] object-cover rounded-xl" 
             loading="lazy"
@@ -965,7 +963,7 @@ Expert guidance, top universities, and visa success—everything you need to tak
         <div class="pt-6 max-w-3xl mx-auto">
           <div class="relative rounded-2xl overflow-hidden shadow-lg border border-slate-200/60 aspect-[16/9] md:aspect-[21/9]">
             <img 
-              src="/images/office_photo.jpg" 
+              src="/images/office_photo.webp" 
               alt="TESCA Visa Consultancy Office" 
               class="w-full h-full object-cover select-none"
               loading="lazy"
@@ -1017,62 +1015,28 @@ Expert guidance, top universities, and visa success—everything you need to tak
 </style>
 
 <script>
-  let heroVideoObserver: IntersectionObserver | null = null;
+  import { attachAdaptiveVideo } from '../lib/adaptiveVideo';
+
+  let cleanupHeroVideo: (() => void) | null = null;
 
   function initHeroVideo() {
     const video = document.getElementById('hero-bg-video') as HTMLVideoElement | null;
+    const posterEl = document.getElementById('hero-bg-poster') as HTMLElement | null;
     if (!video) return;
 
-    if (heroVideoObserver) {
-      heroVideoObserver.disconnect();
-      heroVideoObserver = null;
-    }
-
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const saveData =
-      typeof navigator !== 'undefined' &&
-      Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
-
-    if (prefersReducedMotion || saveData) {
-      video.pause();
-      return;
-    }
-
-    const revealVideo = () => {
-      video.classList.remove('opacity-0');
-      video.classList.add('opacity-100');
-    };
-
-    if (video.readyState >= 2) {
-      revealVideo();
-    } else {
-      video.addEventListener('playing', revealVideo, { once: true });
-      video.addEventListener('canplay', revealVideo, { once: true });
-    }
-
-    video.muted = true;
-    video.defaultMuted = true;
-    video.play().catch(() => {});
-
-    // Pause video decoding when scrolled out of view so page scroll stays lag-free
-    if ('IntersectionObserver' in window) {
-      heroVideoObserver = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0];
-          if (!entry) return;
-          if (entry.isIntersecting) {
-            video.play().catch(() => {});
-          } else {
-            video.pause();
-          }
-        },
-        { threshold: 0.05 }
-      );
-      heroVideoObserver.observe(video);
-    }
+    cleanupHeroVideo?.();
+    cleanupHeroVideo = attachAdaptiveVideo(video, {
+      sources: {
+        phone: '/VIDEO/hero/phone.mp4?v=1',
+        compact: '/VIDEO/hero/compact.mp4?v=1',
+        desktop: '/VIDEO/hero/desktop.mp4?v=1',
+        hd: '/VIDEO/hero/hd.mp4?v=1',
+      },
+      posterEl,
+      autoplay: true,
+      muted: true,
+      threshold: 0.05,
+    });
   }
 
   function initSocialSlider() {

@@ -101,16 +101,42 @@ const displayStories = stories && stories.length > 0 ? stories : fallbackStories
 
       <div class="max-w-4xl mx-auto">
         <div class="relative aspect-[16/9] rounded-[2rem] overflow-hidden bg-slate-900 border border-slate-200/60 shadow-xl group">
-          <video 
-            poster="/images/office_photo.jpg"
-            preload="metadata" 
-            controls 
-            playsinline 
-            class="w-full h-full object-cover select-none"
+          <img
+            id="office-tour-poster"
+            src="/images/office-poster.webp"
+            alt="TESCA Visa Consultancy Office Tour"
+            width="1280"
+            height="720"
+            decoding="async"
+            loading="lazy"
+            class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500 pointer-events-none"
+          />
+          <video
+            id="office-tour-video"
+            poster="/images/office-poster.webp"
+            preload="none"
+            controls
+            playsinline
+            aria-label="TESCA Visa Consultancy Virtual Office Tour"
+            class="relative z-10 w-full h-full object-cover select-none opacity-0 transition-opacity duration-500"
           >
-            <source src="/VIDEO/tesca-office-reel.mp4" type="video/mp4" />
             Your browser does not support the video tag.
           </video>
+          <button
+            id="office-tour-hd"
+            type="button"
+            hidden
+            aria-pressed="false"
+            aria-label="Switch video to HD 1080p quality"
+            class="absolute top-3 right-3 z-20 min-w-[44px] min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold tracking-wider uppercase border backdrop-blur-md bg-slate-950/60 text-white border-white/25 hover:bg-slate-950/85 aria-pressed:bg-amber-500 aria-pressed:text-slate-950 aria-pressed:border-amber-300 transition-colors cursor-pointer"
+          >
+            HD
+          </button>
+          <p
+            id="office-tour-feedback"
+            role="status"
+            class="absolute bottom-14 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-md bg-slate-950/85 text-white text-xs whitespace-nowrap empty:hidden"
+          ></p>
         </div>
       </div>
     </div>
@@ -471,6 +497,38 @@ const displayStories = stories && stories.length > 0 ? stories : fallbackStories
         }
       });
     })();
+  </script>
+
+  <script>
+    import { attachAdaptiveVideo } from '../lib/adaptiveVideo';
+
+    let cleanupOfficeVideo: (() => void) | null = null;
+
+    function initOfficeTourVideo() {
+      const video = document.getElementById('office-tour-video') as HTMLVideoElement | null;
+      const posterEl = document.getElementById('office-tour-poster') as HTMLElement | null;
+      const hdToggleEl = document.getElementById('office-tour-hd') as HTMLButtonElement | null;
+      const feedbackEl = document.getElementById('office-tour-feedback') as HTMLElement | null;
+      if (!video) return;
+
+      cleanupOfficeVideo?.();
+      cleanupOfficeVideo = attachAdaptiveVideo(video, {
+        sources: {
+          compact: '/VIDEO/office/compact.mp4?v=1',
+          desktop: '/VIDEO/office/desktop.mp4?v=1',
+          hd: '/VIDEO/office/hd.mp4?v=1',
+        },
+        posterEl,
+        hdToggleEl,
+        feedbackEl,
+        autoplay: false,
+        muted: false,
+        threshold: 0.05,
+      });
+    }
+
+    initOfficeTourVideo();
+    document.addEventListener('astro:page-load', initOfficeTourVideo);
   </script>
 
   <AICounsellor client:only="react" />

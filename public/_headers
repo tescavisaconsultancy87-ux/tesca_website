@@ -59,9 +59,9 @@
 /js/*
   Cache-Control: public, max-age=2592000
 
-# Video content — cache for 7 days.
+# Video content — versioned adaptive tiers cached long-term for smooth repeat playback.
 /VIDEO/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 
 # Well-known files — cache for a day.
 /.well-known/*
