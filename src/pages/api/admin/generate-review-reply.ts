@@ -51,11 +51,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
   try {
     const body = await request.json().catch(() => ({}));
-    reviewerName = cleanOwnerReplyName(body.reviewerName);
-    if (!reviewerName) {
-      return jsonResponse({ error: "Please enter the reviewer's name (e.g., Avadh)." }, 400);
-    }
-
+    reviewerName = cleanOwnerReplyName(body.reviewerName) || "";
     topic = sanitizeReviewInput(body.topic, 80);
     reviewSnippet = sanitizeReviewInput(body.reviewSnippet, 400);
     language = normalizeReviewLanguage(body.language);
@@ -70,18 +66,23 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       });
     }
 
+    const hasName = Boolean(reviewerName);
     const angle = REPLY_ANGLES[Math.floor(Math.random() * REPLY_ANGLES.length)];
     const langInstruction =
       language === "gu"
-        ? `Write the ENTIRE owner reply in native Gujarati script (ગુજરાતી Unicode). Keep brand/service nouns like "TESCA Visa Consultancy", "IELTS", "PTE", or "Student Visa" natural where helpful, and address "${reviewerName}" warmly.`
+        ? `Write the ENTIRE owner reply in native Gujarati script (ગુજરાતી Unicode). Keep brand/service nouns like "TESCA Visa Consultancy", "IELTS", "PTE", or "Student Visa" natural where helpful${hasName ? `, and address "${reviewerName}" warmly.` : "."}`
         : language === "hi"
-          ? `Write the ENTIRE owner reply in native Hindi Devanagari script (हिन्दी Unicode). Keep brand/service nouns like "TESCA Visa Consultancy", "IELTS", "PTE", or "Student Visa" natural where helpful, and address "${reviewerName}" warmly.`
+          ? `Write the ENTIRE owner reply in native Hindi Devanagari script (हिन्दी Unicode). Keep brand/service nouns like "TESCA Visa Consultancy", "IELTS", "PTE", or "Student Visa" natural where helpful${hasName ? `, and address "${reviewerName}" warmly.` : "."}`
           : `Write the owner reply in natural, warm, professional Indian English (concise and genuine, NOT stiff corporate PR).`;
+
+    const nameGoal = hasName
+      ? `- Address the reviewer directly by exact name ("${reviewerName}"), e.g. thanking ${reviewerName} warmly right in the opening or second clause.`
+      : `- Do NOT invent a name or write "Dear Customer"/"Dear Friend"; thank them directly and warmly.`;
 
     const systemPrompt = `You write Google Business Profile owner replies on behalf of "TESCA Visa Consultancy" in Surat, Gujarat, India.
 
 Goal:
-- Address the reviewer directly by exact name ("${reviewerName}"), e.g. thanking ${reviewerName} warmly right in the opening or second clause.
+${nameGoal}
 - Vary structure across calls so consecutive replies never sound templated or identical.
 - Acknowledge the user's specific review topic or snippet if provided, without inventing false facts.
 - Subtly reinforce local relevance (TESCA Visa Consultancy, Surat / Gujarat) naturally for SEO/GEO trust.
@@ -93,7 +94,7 @@ STRICTLY FORBIDDEN:
 - Generic clichés like "We strive to exceed expectations", "Thank you for your valuable feedback", "Your satisfaction is our top priority", hashtags, bullet points, or em-dashes (—).
 - Do not include placeholders or quotation marks. Output ONLY the ready-to-paste owner reply text.`;
 
-    let userPrompt = `Reviewer Name: ${reviewerName}\nLanguage: ${language === "gu" ? "Gujarati (ગુજરાતી)" : language === "hi" ? "Hindi (हिन्दी)" : "English"}`;
+    let userPrompt = `${hasName ? `Reviewer Name: ${reviewerName}\n` : ""}Language: ${language === "gu" ? "Gujarati (ગુજરાતી)" : language === "hi" ? "Hindi (हिन्दी)" : "English"}`;
     if (topic) userPrompt += `\nService / Topic: ${topic}`;
     if (reviewSnippet) userPrompt += `\nWhat the reviewer wrote: "${reviewSnippet}"`;
 
@@ -123,7 +124,7 @@ STRICTLY FORBIDDEN:
     const cleaned = raw.replace(/^["'“”]+|["'“”]+$/g, "").trim();
 
     const finalReply =
-      cleaned && cleaned.toLowerCase().includes(reviewerName.toLowerCase())
+      cleaned && (!hasName || cleaned.toLowerCase().includes(reviewerName.toLowerCase()))
         ? cleaned
         : getFallbackOwnerReply({ reviewerName, topic, reviewSnippet, language });
 
@@ -134,7 +135,7 @@ STRICTLY FORBIDDEN:
   } catch (err: any) {
     console.warn("[Admin Review Reply] API fallback used:", err?.message || err);
     return jsonResponse({
-      reply: getFallbackOwnerReply({ reviewerName: reviewerName || "Friend", topic, reviewSnippet, language }),
+      reply: getFallbackOwnerReply({ reviewerName, topic, reviewSnippet, language }),
       waitSuggestion: getRandomReplyWaitWindow(),
     });
   }

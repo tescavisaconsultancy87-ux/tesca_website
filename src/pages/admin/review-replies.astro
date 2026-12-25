@@ -17,7 +17,7 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
 
 <Layout
   title="Google Review Owner Replies | TESCA Admin"
-  description="Generate randomized, varied owner replies to Google reviews in English, Gujarati, or Hindi."
+  description="Auto-detect review details from pasted Google reviews and generate randomized owner replies in English, Gujarati, or Hindi."
   showNavFooter={false}
 >
   <div class="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col lg:flex-row">
@@ -30,7 +30,7 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
             Google Review Owner Replies
           </h1>
           <p class="text-slate-500 text-xs mt-1">
-            Generate unique, natural replies addressed by name (e.g. &ldquo;Thank you Avadh...&rdquo;) with staggered posting timing tips.
+            Paste any raw Google review to auto-fill name &amp; topic, generate a unique reply, and auto-copy it — or click 1-click Random Reply for star-only reviews.
           </p>
         </div>
 
@@ -47,41 +47,90 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section class="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-5">
+          <!-- Smart Paste Auto-Fill -->
+          <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="smart-paste-box" class="block text-xs font-extrabold text-indigo-900 uppercase tracking-wider">
+                ⚡ Smart Paste from Google (Auto-Fills &amp; Replies)
+              </label>
+              <button
+                type="button"
+                id="smart-clear-btn"
+                class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+            <textarea
+              id="smart-paste-box"
+              rows="3"
+              placeholder="Copy & paste the whole Google review block here (name + text). Name, topic, and reply will generate and copy automatically!"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-white text-xs font-medium text-slate-900 focus:outline-none focus:border-indigo-500 resize-none"
+            ></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                id="auto-fill-generate-btn"
+                class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer min-h-[40px]"
+              >
+                Auto-Fill &amp; Generate
+              </button>
+              <button
+                type="button"
+                id="quick-star-reply-btn"
+                class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer min-h-[40px]"
+              >
+                🎲 1-Click Random Reply
+              </button>
+            </div>
+          </div>
+
           <div>
             <label for="reply-reviewer-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              1. Reviewer Name <span class="text-rose-500">*</span>
+              1. Reviewer Name <span class="text-slate-400 font-normal">(Optional • auto-filled from paste)</span>
             </label>
             <input
               type="text"
               id="reply-reviewer-name"
               maxlength="60"
-              placeholder="e.g. Avadh"
+              placeholder="e.g. Avadh (leave blank for generic reply)"
               class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white min-h-[44px]"
             />
           </div>
 
-          <div>
-            <label for="reply-topic" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              2. Guidance / Visa / Course Topic <span class="text-slate-400 font-normal">(Optional)</span>
+          <div class="space-y-2">
+            <label for="reply-topic" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+              2. Guidance / Visa / Course Topic <span class="text-slate-400 font-normal">(Optional • tap or type)</span>
             </label>
+            <div class="flex flex-wrap gap-1.5" id="topic-pills">
+              {["Student Visa", "Visitor Visa", "Dependent Visa", "PR", "IELTS", "PTE", "Spoken English", "Interview Prep"].map((t) => (
+                <button
+                  type="button"
+                  data-topic={t}
+                  class="topic-pill px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-[11px] font-semibold text-slate-700 cursor-pointer transition-colors"
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
             <input
               type="text"
               id="reply-topic"
               maxlength="80"
-              placeholder="e.g. UK Student Visa, IELTS guidance, Visit Visa"
+              placeholder="e.g. UK Student Visa, IELTS guidance, Spoken English"
               class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white min-h-[44px]"
             />
           </div>
 
           <div>
             <label for="reply-snippet" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              3. Paste Their Review <span class="text-slate-400 font-normal">(Optional • tailors reply)</span>
+              3. Their Review Text <span class="text-slate-400 font-normal">(Optional • tailors reply)</span>
             </label>
             <textarea
               id="reply-snippet"
-              rows="3"
+              rows="2"
               maxlength="400"
-              placeholder="Paste a line or summary of what the client wrote..."
+              placeholder="Auto-filled from Smart Paste, or paste a line manually..."
               class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white resize-none"
             ></textarea>
           </div>
@@ -90,12 +139,20 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
             <span class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
               4. Reply Language
             </span>
-            <div class="grid grid-cols-3 gap-2" id="reply-lang-grid">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="reply-lang-grid">
+              <button
+                type="button"
+                data-lang="auto"
+                aria-pressed="true"
+                class="reply-lang-btn px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all bg-indigo-600 border-indigo-600 text-white min-h-[44px]"
+              >
+                ✨ Auto Mix
+              </button>
               <button
                 type="button"
                 data-lang="en"
-                aria-pressed="true"
-                class="reply-lang-btn px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all bg-indigo-600 border-indigo-600 text-white min-h-[44px]"
+                aria-pressed="false"
+                class="reply-lang-btn px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 min-h-[44px]"
               >
                 🇬🇧 English
               </button>
@@ -121,7 +178,7 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
           <button
             type="button"
             id="generate-reply-btn"
-            class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition-all cursor-pointer disabled:opacity-60 min-h-[44px]"
+            class="w-full py-3.5 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition-all cursor-pointer disabled:opacity-60 min-h-[44px]"
           >
             Generate Randomized Owner Reply
           </button>
@@ -144,8 +201,8 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
 
             <textarea
               id="reply-output"
-              rows="6"
-              placeholder="Enter a reviewer name like 'Avadh' and click Generate..."
+              rows="7"
+              placeholder="Paste a Google review in Smart Paste or click 1-Click Random Reply..."
               class="w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-medium text-slate-800 leading-relaxed focus:outline-none focus:border-indigo-500 resize-none"
             ></textarea>
 
@@ -171,6 +228,10 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
 
   <script is:inline define:vars={{ csrfToken }}>
     (function () {
+      var smartBox = document.getElementById("smart-paste-box");
+      var smartClearBtn = document.getElementById("smart-clear-btn");
+      var autoFillBtn = document.getElementById("auto-fill-generate-btn");
+      var quickStarBtn = document.getElementById("quick-star-reply-btn");
       var nameInput = document.getElementById("reply-reviewer-name");
       var topicInput = document.getElementById("reply-topic");
       var snippetInput = document.getElementById("reply-snippet");
@@ -181,40 +242,105 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
       var waitTip = document.getElementById("wait-window-tip");
       var statusEl = document.getElementById("reply-status");
       var langBtns = document.querySelectorAll(".reply-lang-btn");
+      var topicPills = document.querySelectorAll(".topic-pill");
 
-      var selectedLang = "en";
+      var selectedLang = "auto";
       var activeController = null;
+
+      function pickLanguage() {
+        if (selectedLang !== "auto") return selectedLang;
+        var roll = Math.random();
+        if (roll < 0.6) return "en";
+        if (roll < 0.8) return "gu";
+        return "hi";
+      }
 
       function updateLangButtons() {
         for (var i = 0; i < langBtns.length; i++) {
           var btn = langBtns[i];
           var isMatch = btn.getAttribute("data-lang") === selectedLang;
           btn.setAttribute("aria-pressed", isMatch ? "true" : "false");
-          if (isMatch) {
-            btn.className = "reply-lang-btn px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all bg-indigo-600 border-indigo-600 text-white min-h-[44px]";
-          } else {
-            btn.className = "reply-lang-btn px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 min-h-[44px]";
-          }
+          btn.className = isMatch
+            ? "reply-lang-btn px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all bg-indigo-600 border-indigo-600 text-white min-h-[44px]"
+            : "reply-lang-btn px-3 py-2.5 rounded-xl border text-xs font-bold cursor-pointer transition-all bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 min-h-[44px]";
         }
       }
 
-      for (var i = 0; i < langBtns.length; i++) {
-        langBtns[i].addEventListener("click", function () {
-          selectedLang = this.getAttribute("data-lang") || "en";
-          updateLangButtons();
-          if (nameInput && nameInput.value.trim()) {
-            triggerGenerate();
-          }
+      function detectTopicFromText(text) {
+        var lower = (text || "").toLowerCase();
+        var country = "";
+        if (/\buk\b|united kingdom|london|graduate route/.test(lower)) country = "UK ";
+        else if (/canada|toronto|express entry|pgwp/.test(lower)) country = "Canada ";
+        else if (/usa|united states|america|\bf-?1\b/.test(lower)) country = "USA ";
+        else if (/australia|melbourne|sydney/.test(lower)) country = "Australia ";
+        else if (/germany|chancenkarte|opportunity card/.test(lower)) country = "Germany ";
+        else if (/ireland|dublin/.test(lower)) country = "Ireland ";
+        else if (/dubai|uae/.test(lower)) country = "Dubai ";
+        else if (/new zealand/.test(lower)) country = "New Zealand ";
+
+        var found = [];
+        if (/spoken english|spoken|fluency|communication/.test(lower)) found.push("Spoken English");
+        if (/ielts/.test(lower)) found.push("IELTS");
+        if (/\bpte\b/.test(lower)) found.push("PTE");
+        if (/interview/.test(lower)) found.push("Interview Prep");
+        if (/student visa|study abroad|university|admission/.test(lower)) found.push(country + "Student Visa");
+        else if (/visitor visa|tourist visa|visit visa/.test(lower)) found.push(country + "Visitor Visa");
+        else if (/dependent visa|spouse visa/.test(lower)) found.push(country + "Dependent Visa");
+        else if (/\bpr\b|permanent residen/.test(lower)) found.push(country + "PR");
+        else if (/work permit|work visa/.test(lower)) found.push(country + "Work Permit");
+        else if (country) found.push(country.trim() + " Visa Guidance");
+
+        return found.slice(0, 2).join(" & ");
+      }
+
+      function parseRawGoogleReview(raw) {
+        var lines = String(raw || "")
+          .split(/\r?\n/)
+          .map(function (l) { return l.trim(); })
+          .filter(Boolean);
+
+        var metaRegex = /^(local guide|\d+\s+reviews?|\d+\s+photos?|new|edited|like|share|more|view full review|translate|see translation|\d+\s+(day|week|month|year|hour|minute)s?\s+ago|a\s+(day|week|month|year|hour|minute)\s+ago|reply|cancel|owner|tesca\s+visa)/i;
+        var cleanLines = lines.filter(function (l) {
+          var stripped = l.replace(/[·•,]/g, " ").trim();
+          if (!stripped) return false;
+          if (/^local guide/i.test(stripped)) return false;
+          if (/^\d+\s+reviews?(\s+\d+\s+photos?)?$/i.test(stripped)) return false;
+          if (/^(\d+|a)\s+(day|week|month|year|hour|minute)s?\s+ago(\s+new)?$/i.test(stripped)) return false;
+          if (metaRegex.test(stripped) && stripped.length < 40) return false;
+          return true;
         });
+
+        var parsedName = "";
+        var snippetLines = [];
+
+        if (cleanLines.length >= 2 && cleanLines[0].length <= 40 && !/[.!?]/.test(cleanLines[0])) {
+          parsedName = cleanLines[0].replace(/[^\p{L}\p{N}\s.'-]/gu, "").trim();
+          snippetLines = cleanLines.slice(1);
+        } else if (cleanLines.length === 1) {
+          if (cleanLines[0].length <= 35 && !/[.!?]/.test(cleanLines[0])) {
+            parsedName = cleanLines[0].replace(/[^\p{L}\p{N}\s.'-]/gu, "").trim();
+          } else {
+            snippetLines = cleanLines;
+          }
+        } else {
+          snippetLines = cleanLines;
+        }
+
+        var snippet = snippetLines.join(" ").replace(/View full review/gi, "").trim().slice(0, 400);
+        var topic = detectTopicFromText(snippet || raw);
+        return { name: parsedName, topic: topic, snippet: snippet };
       }
 
-      function triggerGenerate() {
-        var reviewerName = nameInput ? nameInput.value.trim() : "";
-        if (!reviewerName) {
-          if (statusEl) statusEl.textContent = "Please enter the reviewer's name first (e.g. Avadh).";
-          if (nameInput) nameInput.focus();
-          return;
+      function copyTextSilently(text) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
         }
+      }
+
+      function triggerGenerate(autoCopy) {
+        var reviewerName = nameInput ? nameInput.value.trim() : "";
+        var chosenLang = pickLanguage();
 
         if (activeController && typeof activeController.abort === "function") {
           activeController.abort();
@@ -238,7 +364,7 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
             reviewerName: reviewerName,
             topic: topicInput ? topicInput.value.trim() : "",
             reviewSnippet: snippetInput ? snippetInput.value.trim() : "",
-            language: selectedLang,
+            language: chosenLang,
             csrf_token: csrfToken
           })
         })
@@ -251,12 +377,24 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
             if (!result.ok) {
               throw new Error((result.data && result.data.error) || "Unable to generate reply.");
             }
-            if (outputBox) outputBox.value = result.data.reply || "";
+            var replyText = result.data.reply || "";
+            if (outputBox) outputBox.value = replyText;
             if (result.data.waitSuggestion) {
               if (waitLabel) waitLabel.textContent = result.data.waitSuggestion.windowLabel || "";
               if (waitTip) waitTip.textContent = result.data.waitSuggestion.tip || "";
             }
-            if (statusEl) statusEl.textContent = "Reply generated! You can edit or copy it directly.";
+            if (autoCopy && replyText) {
+              copyTextSilently(replyText);
+              if (copyBtn) {
+                copyBtn.textContent = "Copied!";
+                setTimeout(function () { copyBtn.textContent = "Copy Reply"; }, 1800);
+              }
+              if (statusEl) {
+                statusEl.textContent = "Auto-filled, generated (" + chosenLang.toUpperCase() + ") & copied! Paste into Google Reviews.";
+              }
+            } else if (statusEl) {
+              statusEl.textContent = "Reply generated (" + chosenLang.toUpperCase() + ")! Click Copy Reply to paste on Google.";
+            }
           })
           .catch(function (err) {
             if (err && err.name === "AbortError") return;
@@ -270,15 +408,72 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
           });
       }
 
+      function applySmartPaste() {
+        var raw = smartBox ? smartBox.value.trim() : "";
+        if (!raw) {
+          if (statusEl) statusEl.textContent = "Paste a Google review block first, or click 1-Click Random Reply.";
+          return;
+        }
+        var parsed = parseRawGoogleReview(raw);
+        if (nameInput && parsed.name) nameInput.value = parsed.name;
+        if (topicInput && parsed.topic) topicInput.value = parsed.topic;
+        if (snippetInput) snippetInput.value = parsed.snippet;
+        triggerGenerate(true);
+      }
+
+      for (var i = 0; i < langBtns.length; i++) {
+        langBtns[i].addEventListener("click", function () {
+          selectedLang = this.getAttribute("data-lang") || "auto";
+          updateLangButtons();
+          triggerGenerate(false);
+        });
+      }
+
+      for (var j = 0; j < topicPills.length; j++) {
+        topicPills[j].addEventListener("click", function () {
+          var t = this.getAttribute("data-topic") || "";
+          if (topicInput) topicInput.value = t;
+          triggerGenerate(true);
+        });
+      }
+
+      if (autoFillBtn) {
+        autoFillBtn.addEventListener("click", applySmartPaste);
+      }
+
+      if (smartBox) {
+        smartBox.addEventListener("paste", function () {
+          setTimeout(applySmartPaste, 60);
+        });
+      }
+
+      if (smartClearBtn) {
+        smartClearBtn.addEventListener("click", function () {
+          if (smartBox) smartBox.value = "";
+          if (nameInput) nameInput.value = "";
+          if (topicInput) topicInput.value = "";
+          if (snippetInput) snippetInput.value = "";
+          if (statusEl) statusEl.textContent = "Cleared. Paste a new review or click 1-Click Random Reply.";
+        });
+      }
+
+      if (quickStarBtn) {
+        quickStarBtn.addEventListener("click", function () {
+          triggerGenerate(true);
+        });
+      }
+
       if (generateBtn) {
-        generateBtn.addEventListener("click", triggerGenerate);
+        generateBtn.addEventListener("click", function () {
+          triggerGenerate(true);
+        });
       }
 
       if (nameInput) {
         nameInput.addEventListener("keydown", function (e) {
           if (e.key === "Enter") {
             e.preventDefault();
-            triggerGenerate();
+            triggerGenerate(true);
           }
         });
       }
