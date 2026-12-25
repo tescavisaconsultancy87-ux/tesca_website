@@ -153,12 +153,13 @@ export const GET: APIRoute = async () => {
     xml += `  </url>\n`;
   }
 
-  // Blog index page
+  // Blog index page — use newest post date when available
+  const latestBlogLastmod = blogEntries.find((p) => p.lastmod)?.lastmod || today;
   xml += `  <url>\n`;
   xml += `    <loc>${SITE}/blog</loc>\n`;
-  xml += `    <lastmod>${today}</lastmod>\n`;
+  xml += `    <lastmod>${latestBlogLastmod}</lastmod>\n`;
   xml += `    <changefreq>daily</changefreq>\n`;
-  xml += `    <priority>0.8</priority>\n`;
+  xml += `    <priority>0.9</priority>\n`;
   xml += `  </url>\n`;
 
   // Individual blog posts

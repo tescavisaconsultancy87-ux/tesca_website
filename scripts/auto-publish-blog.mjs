@@ -66,7 +66,15 @@ const NOISE_KEYWORDS = [
   "murder", "arrested", "crime", "cricket", "ipl", "bollywood", "movie",
   "stock market", "sensex", "nifty", "horoscope", "astrology", "weather",
   "transparency data", "procurement", "freedom of information",
+  "fuel excise", "excise tax", "carbon tax", "gas tax", "tax relief",
+  "grocery rebate", "dental care", "child care", "housing accelerator",
+  "infrastructure funding", "to make an announcement", "media advisory",
+  "defence", "defense", "election campaign", "tariff", "inflation rate",
+  "budget deficit", "clean energy", "highway", "bridge repair",
 ];
+
+// Every headline (including official government feeds) must contain at least one core study/visa/immigration term
+const CORE_DOMAIN_REGEX = /\b(visa|visas|study\s+abroad|study\s+permit|student\s+permit|international\s+student|student\s+visa|university|universities|college|tuition|scholarship|ielts|pte|toefl|duolingo|pgwp|graduate\s+route|chancenkarte|opportunity\s+card|express\s+entry|work\s+permit|skilled\s+worker|permanent\s+residen|pr\s+pathway|blocked\s+account|sperrkonto|gic|cas|pal\b|dli\b|f-?1\s+visa|opt\b|subclass\s+500|eta\b|visitor\s+visa|tourist\s+visa|dependent\s+visa|spousal\s+visa|refusal|entry\s+clearance|immigration\s+levels|sponsor\s+licen|citizenship|asylum|border\s+rule)\b/i;
 
 // Block any third-party study-abroad consultancy, immigration agency, ed-tech portal, or coaching competitor
 const COMPETITOR_BRAND_REGEX = /\b(idp|yocket|leverage\s*edu|leverageedu|y-axis|yaxis|edwise|shiksha|collegedunia|careers360|applyboard|leap\s*scholar|leapscholar|aecc|si-uk|siuk|geebee|chopras|tc\s*global|kc\s*overseas|azent|manya|princeton\s*review|upgrad|kanan|meridean|grad-dreams|graddreams|storm\s*overseas|texas\s*review|valmiki|global\s*tree|nationwide\s*immigration|wwics|canam|visas\s*avenue|apex\s*visas|abhinav\s*immigration|studee|hotcourses|edvoy|amberstudent|unilodgers|university\s*living|magoosh|e2language|e2\s*test|prepscholar|testbook|unacademy|byjus|allen|aakash|stanford\s*overseas|bluehawk|ims\s*india|jamboree|career\s*launcher)\b/i;
@@ -259,16 +267,21 @@ function parseFeedItems(xmlText, defaultSource = "International Education News",
 }
 
 function scoreHeadline(item, topicCfg) {
-  const lower = `${item.title} ${item.desc}`.toLowerCase();
+  const combined = `${item.title} ${item.desc}`;
+  const lower = combined.toLowerCase();
   if (NOISE_KEYWORDS.some((n) => lower.includes(n))) return -1;
   if (hasDisallowedThirdPartyBrand(item)) return -1;
+  // Require genuine study/visa/immigration relevance EVEN for official feeds
+  // (prevents IRCC/Gov minister press releases about fuel tax or generic announcements)
+  if (!CORE_DOMAIN_REGEX.test(combined)) return -1;
   const matcher = TOPIC_MATCHERS[topicCfg.key];
-  if (!item.isOfficial && matcher && !matcher.test(`${item.title} ${item.desc}`)) return -1;
+  if (!item.isOfficial && matcher && !matcher.test(combined)) return -1;
 
   let score = 0;
   for (const kw of RELEVANT_KEYWORDS) {
     if (lower.includes(kw)) score += 2;
   }
+  if (score === 0) return -1;
   if (lower.includes("india") || lower.includes("indian")) score += 2;
   if (item.isOfficial) score += 4;
   if (topicCfg.key === "canada" || topicCfg.key === "uk") score += 3;

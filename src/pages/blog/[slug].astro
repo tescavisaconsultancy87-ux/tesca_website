@@ -128,6 +128,46 @@ if (!resolvedCoverImage) {
   }
 }
 
+// Fetch a few related published posts for internal linking (boosts crawl depth & session duration)
+let relatedPosts: { slug: string; title: string; tag: string; date: string }[] = [];
+try {
+  const { data: relRows } = await supabase
+    .from('blog_posts')
+    .select('slug, title, tag, date')
+    .eq('is_published', true)
+    .is('deleted_at', null)
+    .neq('slug', resolvedPost.slug)
+    .order('created_at', { ascending: false })
+    .limit(10);
+  if (relRows && relRows.length > 0) {
+    const targetTag = (resolvedPost.tag || '').toLowerCase();
+    const sameTag = relRows.filter((r: any) => (r.tag || '').toLowerCase() === targetTag);
+    const others = relRows.filter((r: any) => (r.tag || '').toLowerCase() !== targetTag);
+    relatedPosts = [...sameTag, ...others].slice(0, 3);
+  }
+} catch {
+  relatedPosts = [];
+}
+if (relatedPosts.length < 3) {
+  const existing = new Set([resolvedPost.slug, ...relatedPosts.map((r) => r.slug)]);
+  for (const sp of staticBlogPosts) {
+    if (relatedPosts.length >= 3) break;
+    if (!existing.has(sp.slug)) {
+      relatedPosts.push({ slug: sp.slug, title: sp.title, tag: sp.tag, date: sp.date });
+      existing.add(sp.slug);
+    }
+  }
+}
+
+const canonicalPostUrl = `https://tescavisa.com/blog/${resolvedPost.slug}`;
+const publishedIso = (() => {
+  const d = new Date(resolvedPost.date);
+  return isNaN(d.getTime()) ? new Date().toISOString().split('T')[0] : d.toISOString().split('T')[0];
+})();
+const isLanguagePost = /\b(ielts|pte|toefl|english|spoken|speaking|duolingo)\b/i.test(
+  `${resolvedPost.title} ${resolvedPost.tag}`
+);
+
 const faqSchema = resolvedPost.faq && resolvedPost.faq.length > 0 ? {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -147,19 +187,49 @@ const articleSchema = {
   "headline": resolvedPost.title,
   "description": resolvedPost.desc,
   "image": resolvedCoverImage,
-  "datePublished": new Date(resolvedPost.date).toISOString().split('T')[0],
+  "inLanguage": "en-IN",
+  "articleSection": resolvedPost.tag || "Study Abroad",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": canonicalPostUrl
+  },
+  "url": canonicalPostUrl,
+  "datePublished": publishedIso,
+  "dateModified": publishedIso,
+  "speakable": {
+    "@type": "SpeakableSpecification",
+    "cssSelector": ["h1", "article p:first-of-type"]
+  },
   "author": {
     "@type": "Organization",
-    "name": "TESCA Visa Consultancy"
+    "name": "TESCA Visa Consultancy",
+    "url": "https://tescavisa.com"
   },
   "publisher": {
     "@type": "Organization",
     "name": "TESCA Visa Consultancy",
+    "url": "https://tescavisa.com",
     "logo": {
       "@type": "ImageObject",
       "url": "https://tescavisa.com/images/Tesca_logo.png"
-    }
+    },
+    "sameAs": [
+      "https://www.facebook.com/tescavisaconsultancy",
+      "https://www.instagram.com/tesca_visaconsultancy",
+      "https://youtube.com/@tescavisaconsultancy",
+      "https://tesca.co"
+    ]
   }
+};
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://tescavisa.com" },
+    { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://tescavisa.com/blog" },
+    { "@type": "ListItem", "position": 3, "name": resolvedPost.title, "item": canonicalPostUrl }
+  ]
 };
 
 const SVG = {
@@ -176,6 +246,7 @@ const SVG = {
   image={resolvedCoverImage}
 >
   <script is:inline type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
   {faqSchema && <script is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />}
 
   <section class="max-w-4xl mx-auto px-6 pt-8 pb-16 text-left font-sans">
@@ -281,6 +352,32 @@ const SVG = {
         </a>
       </div>
     </div>
+
+    <!-- Related Guides & Internal Linking -->
+    {relatedPosts.length > 0 && (
+      <div class="mt-8 p-6 md:p-8 rounded-3xl bg-white border border-slate-200/80 shadow-sm space-y-4 font-sans">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-lg font-bold font-display text-slate-800 tracking-tight">Related Study Abroad &amp; Visa Guides</h3>
+          <a href="/blog" class="text-xs font-bold text-accent-blue hover:underline">View All →</a>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {relatedPosts.map((rel) => (
+            <a href={`/blog/${rel.slug}`} class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-accent-blue/50 hover:bg-white transition-all flex flex-col justify-between gap-2">
+              <div class="space-y-1.5">
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-accent-blue">{rel.tag}</span>
+                <div class="text-xs font-bold text-slate-800 leading-snug line-clamp-2">{rel.title}</div>
+              </div>
+              <div class="text-[11px] text-slate-400">{rel.date}</div>
+            </a>
+          ))}
+        </div>
+        {isLanguagePost && (
+          <div class="pt-3 border-t border-slate-100 text-xs text-slate-600">
+            Preparing for IELTS, PTE, or Spoken English? Practice with Cambridge-certified trainers at our sister platform: <a href="https://tesca.co/courses/ielts-preparation" target="_blank" rel="noopener noreferrer" class="font-bold text-accent-blue hover:underline">TESCA Spoken English (tesca.co) →</a>
+          </div>
+        )}
+      </div>
+    )}
 
     <!-- FAQs Section -->
     {resolvedPost.faq && resolvedPost.faq.length > 0 && (
