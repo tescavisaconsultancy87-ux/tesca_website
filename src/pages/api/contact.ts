@@ -6,6 +6,7 @@ import { sendMail } from '../../utils/mailer';
 import { contactConfirmationEmail, contactAdminNotificationEmail } from '../../utils/emailTemplates';
 import { runInBackground } from '../../utils/background';
 import { reportServerError, getClientIP, checkRateLimit, jsonResponse, rateLimitResponse, rejectOversizedJson } from '../../utils/security';
+import { findActiveLeadByContact, ALREADY_REGISTERED_MESSAGE } from '../../utils/leadDedupe';
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 30;
@@ -98,7 +99,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const isDocLead = lead_type === 'document' || Boolean(cleanDocTitle) || (cleanSource && cleanSource.toLowerCase().includes('guide'));
     const finalLeadType = isWhatsAppLead ? 'whatsapp' : (isDocLead ? 'document' : 'contact');
 
-    // Deduplication check: prevent duplicate rapid submits within 60 seconds
+    // For contact form inquiries, block duplicate registration until existing inquiry is completed
+    if (finalLeadType === 'contact') {
+      const existingActive = await findActiveLeadByContact(supabase, {
+        leadType: 'contact',
+        phone: cleanPhone,
+        email: cleanEmail,
+      });
+      if (existingActive) {
+        return jsonResponse({ error: ALREADY_REGISTERED_MESSAGE }, 409);
+      }
+    }
+
+    // Deduplication check: prevent duplicate rapid submits within 60 seconds for tracking leads
     const phoneDigits = (cleanPhone || '').replace(/\D/g, '');
     const last10Digits = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
 

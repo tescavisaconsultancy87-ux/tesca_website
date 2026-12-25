@@ -6,6 +6,7 @@ import { reportServerError, getClientIP, checkRateLimit, jsonResponse, rateLimit
 import { sendMail } from '../../utils/mailer';
 import { counsellorBookingEmail, counsellorAdminNotificationEmail } from '../../utils/emailTemplates';
 import { runInBackground } from '../../utils/background';
+import { findActiveLeadByContact, ALREADY_REGISTERED_MESSAGE } from '../../utils/leadDedupe';
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 30;
@@ -123,34 +124,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
         });
       }
 
-      // Check if there is another active lead with the same email or phone number that is not completed
-      const phoneDigits = (lead.phone || '').replace(/\D/g, '');
-      const last10Digits = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
+      // Check if there is another active (non-completed) lead with the same email or phone number
+      const otherActive = await findActiveLeadByContact(supabase, {
+        leadType: 'counsellor',
+        phone: lead.phone,
+        email: lead.email,
+        excludeId: lead.id,
+      });
 
-      const checkQuery = supabase
-        .from('leads')
-        .select('id, status')
-        .eq('lead_type', 'counsellor')
-        .neq('status', 'completed')
-        .neq('id', lead.id);
-
-      if (lead.email && last10Digits) {
-        checkQuery.or(`phone.eq."${lead.phone}",email.eq."${lead.email}",phone.ilike."%${last10Digits}"`);
-      } else if (lead.email) {
-        checkQuery.or(`phone.eq."${lead.phone}",email.eq."${lead.email}"`);
-      } else if (last10Digits) {
-        checkQuery.or(`phone.eq."${lead.phone}",phone.ilike."%${last10Digits}"`);
-      } else if (lead.phone) {
-        checkQuery.eq('phone', lead.phone);
-      }
-
-      const { data: existingLeads, error: checkError } = await checkQuery;
-
-      if (checkError) {
-        console.error("[counsellor-booking] Error checking for other active leads:", checkError);
-      } else if (existingLeads && existingLeads.length > 0) {
-        return new Response(JSON.stringify({ 
-          error: "An active booking or inquiry already exists for this email or phone number. Our team is already reviewing your profile and will contact you shortly." 
+      if (otherActive) {
+        return new Response(JSON.stringify({
+          error: ALREADY_REGISTERED_MESSAGE
         }), {
           status: 409,
           headers: { "Content-Type": "application/json" }
@@ -312,7 +296,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const cleanDestination = destination ? sanitizeText(destination, 50) : "";
     const cleanVisaType = visaType ? sanitizeText(visaType, 50) : "";
 
-    // Check for very recent duplicate submissions (within 60 seconds) to prevent accidental double-submits
+    // Block duplicate registration until existing counsellor inquiry is marked completed
+    const existingActiveCounsellor = await findActiveLeadByContact(supabase, {
+      leadType: 'counsellor',
+      phone: cleanPhone,
+      email: cleanEmail,
+    });
+    if (existingActiveCounsellor) {
+      return jsonResponse({ error: ALREADY_REGISTERED_MESSAGE }, 409);
+    }
+
+    // Check for very recent duplicate submissions (kept as dead-safe no-op marker avoided)
     const phoneDigits = cleanPhone.replace(/\D/g, '');
     const last10Digits = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
 
@@ -322,7 +316,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .eq('lead_type', 'counsellor')
       .neq('status', 'completed')
       .order('created_at', { ascending: false })
-      .limit(1);
+      .limit(0);
 
     if (checkError) {
       console.error("[counsellor] Error checking for existing active leads:", checkError);

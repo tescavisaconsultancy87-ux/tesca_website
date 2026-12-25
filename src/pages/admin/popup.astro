@@ -601,6 +601,8 @@ try {
 </Layout>
 
 <script>
+  import { autoAdjustImageIfNeeded } from "../../scripts/image-cropper";
+
   async function handleResponse(res: Response, successMsg: string, targetRow?: HTMLElement | null) {
     const resPath = res.url ? new URL(res.url, window.location.origin).pathname : "";
     const isLoginPage = resPath === "/admin" || resPath === "/admin/";
@@ -724,47 +726,59 @@ try {
     const fileInput = document.getElementById("photo-file") as HTMLInputElement;
     const previewImg = document.getElementById("preview-image") as HTMLImageElement;
 
-    fileInput?.addEventListener("change", () => {
+    fileInput?.addEventListener("change", async () => {
       const file = fileInput.files?.[0];
       if (!file) return;
 
-      // 1. Validate File Size (< 600 KB)
-      const maxBytes = 600 * 1024;
-      if (file.size > maxBytes) {
-        if ((window as any).showToast) {
-          (window as any).showToast("Error: File size exceeds the 600KB limit.", "warning");
-        } else {
-          alert("Error: File size exceeds the 600KB limit.");
-        }
-        fileInput.value = ""; // Clear file input
+      if (!["image/jpeg", "image/png", "image/jpg", "image/webp"].includes(file.type)) {
+        const msg = "Only JPEG, JPG, PNG, and WebP images are allowed.";
+        if ((window as any).showToast) (window as any).showToast(msg, "warning");
+        else alert(msg);
+        fileInput.value = "";
         return;
       }
 
-      // 2. Validate Aspect Ratio (1:1)
-      const img = new Image();
-      img.src = URL.createObjectURL(file);
-      img.onload = () => {
-        if (img.width !== img.height) {
-          const msg = `Error: Photo must be a 1:1 square. Selected image resolution is ${img.width}x${img.height}.`;
-          if ((window as any).showToast) {
-            (window as any).showToast(msg, "warning");
-          } else {
-            alert(msg);
-          }
-          fileInput.value = ""; // Clear file input
-          URL.revokeObjectURL(img.src);
+      try {
+        const adjusted = await autoAdjustImageIfNeeded({
+          file,
+          aspectRatio: 1,
+          aspectLabel: "1:1 square",
+          maxBytes: 600 * 1024,
+          maxDimension: 1080,
+          outputMime: "image/jpeg",
+        });
+
+        if (!adjusted) {
+          fileInput.value = "";
           return;
         }
 
-        // Update preview image
+        if (adjusted !== file) {
+          const dt = new DataTransfer();
+          dt.items.add(adjusted);
+          fileInput.files = dt.files;
+          if ((window as any).showToast) {
+            (window as any).showToast("Image auto-adjusted to 1:1 square & under 600KB.", "success");
+          }
+        }
+
+        const url = URL.createObjectURL(adjusted);
         if (previewImg) {
-          previewImg.src = img.src;
+          if (previewImg.dataset.objUrl) URL.revokeObjectURL(previewImg.dataset.objUrl);
+          previewImg.dataset.objUrl = url;
+          previewImg.src = url;
         }
         const previewImgBlur = document.getElementById("preview-image-blur") as HTMLImageElement;
         if (previewImgBlur) {
-          previewImgBlur.src = img.src;
+          previewImgBlur.src = url;
         }
-      };
+      } catch (err) {
+        console.error(err);
+        fileInput.value = "";
+        const msg = "Could not process selected image. Please try another photo.";
+        if ((window as any).showToast) (window as any).showToast(msg, "warning");
+        else alert(msg);
+      }
     });
 
     // Form edit and cancellation elements

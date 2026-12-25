@@ -4,6 +4,7 @@ import { validateEmail, validatePhone, validateName, sanitizeText } from '../../
 import { getEnv } from '../../utils/env';
 import { reportServerError, getClientIP, checkRateLimit, jsonResponse, rateLimitResponse, rejectOversizedJson } from '../../utils/security';
 import { runInBackground } from '../../utils/background';
+import { findActiveLeadByContact, ALREADY_REGISTERED_MESSAGE } from '../../utils/leadDedupe';
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 30; // Allow max 30 submissions per 10 mins per IP
@@ -89,53 +90,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const cleanPopupTitle = popupTitle ? sanitizeText(popupTitle, 150) : "Direct Popup Lead";
     const cleanPopupId = popupId ? parseInt(popupId, 10) : null;
 
-    // 3. Deduplication (check for active popup lead with same email or phone)
+    // 3. Deduplication: block re-registration while an existing popup inquiry is not completed
     if (cleanPhone || cleanEmail) {
-      const phoneDigits = cleanPhone ? cleanPhone.replace(/\D/g, '') : '';
-      const last10Digits = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
-
-      const checkQuery = supabase
-        .from('leads')
-        .select('id, status, created_at')
-        .eq('lead_type', 'popup')
-        .neq('status', 'completed')
-        .order('created_at', { ascending: false });
-
-      if (cleanEmail && last10Digits) {
-        checkQuery.or(`phone.eq."${cleanPhone}",email.eq."${cleanEmail}",phone.ilike."%${last10Digits}"`);
-      } else if (cleanEmail) {
-        checkQuery.or(`email.eq."${cleanEmail}"`);
-      } else if (last10Digits) {
-        checkQuery.or(`phone.eq."${cleanPhone}",phone.ilike."%${last10Digits}"`);
-      } else if (cleanPhone) {
-        checkQuery.eq('phone', cleanPhone);
-      }
-
-      const { data: existingLeads, error: checkError } = await checkQuery;
-      if (checkError) {
-        console.error("[popup-lead] Error checking for existing leads:", checkError);
-      } else if (existingLeads && existingLeads.length > 0) {
-        const latest = existingLeads[0];
-        const createdAtMs = new Date(latest.created_at || Date.now()).getTime();
-        const isRecent = (Date.now() - createdAtMs) < 60000;
-
-        if (isRecent) {
-          return new Response(JSON.stringify({ 
-            success: true,
-            leadId: latest.id,
-            message: "Your inquiry has already been received!"
-          }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" }
-          });
-        }
-
-        return new Response(JSON.stringify({ 
-          error: "Our team already has an active request for this contact. We will reach out to you shortly!" 
-        }), {
-          status: 409,
-          headers: { "Content-Type": "application/json" }
-        });
+      const existingActivePopup = await findActiveLeadByContact(supabase, {
+        leadType: 'popup',
+        phone: cleanPhone,
+        email: cleanEmail,
+      });
+      if (existingActivePopup) {
+        return jsonResponse({ error: ALREADY_REGISTERED_MESSAGE }, 409);
       }
     }
 

@@ -293,7 +293,7 @@ try {
 </Layout>
 
 <script>
-  import { openCropModal } from "../../scripts/image-cropper";
+  import { autoAdjustImageIfNeeded } from "../../scripts/image-cropper";
 
   function showAddForm() {
     const panel = document.getElementById("cause-form-panel");
@@ -432,11 +432,6 @@ try {
         const file = fileInput.files?.[0];
         if (!file) return;
 
-        if (file.size > 2 * 1024 * 1024) {
-          alert("Warning: Image size must be less than 2MB.");
-          fileInput.value = "";
-          return;
-        }
         if (!["image/jpeg", "image/png", "image/jpg", "image/webp"].includes(file.type)) {
           alert("Warning: Only JPEG, JPG, PNG and WEBP images are allowed.");
           fileInput.value = "";
@@ -444,10 +439,22 @@ try {
         }
 
         try {
-          const croppedBlob = await openCropModal({ aspectRatio: 1, file });
-          const croppedFile = new File([croppedBlob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" });
+          const adjustedFile = await autoAdjustImageIfNeeded({
+            file,
+            aspectRatio: 1,
+            aspectLabel: "1:1 square",
+            maxBytes: 2 * 1024 * 1024,
+            maxDimension: 1080,
+            allowManualCrop: true,
+            outputMime: "image/jpeg",
+          });
+          if (!adjustedFile) {
+            fileInput.value = "";
+            return;
+          }
+
           const dt = new DataTransfer();
-          dt.items.add(croppedFile);
+          dt.items.add(adjustedFile);
           fileInput.files = dt.files;
 
           const reader = new FileReader();
@@ -459,7 +466,7 @@ try {
               previewImg.src = e.target.result as string;
             }
           };
-          reader.readAsDataURL(croppedFile);
+          reader.readAsDataURL(adjustedFile);
         } catch {
           fileInput.value = "";
         }

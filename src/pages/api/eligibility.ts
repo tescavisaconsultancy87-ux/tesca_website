@@ -6,6 +6,7 @@ import { reportServerError, getClientIP, checkRateLimit, jsonResponse, rateLimit
 import { sendMail } from '../../utils/mailer';
 import { eligibilityResultEmail } from '../../utils/emailTemplates';
 import { runInBackground } from '../../utils/background';
+import { findActiveLeadByContact } from '../../utils/leadDedupe';
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 8;
@@ -95,28 +96,15 @@ body = await request.json();
       const phoneDigits = cleanPhone.replace(/\D/g, '');
       const last10Digits = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
 
-      if (last10Digits || cleanEmail) {
-        const { data: recentLeads } = await supabase
-          .from('leads')
-          .select('id, created_at, phone, email')
-          .eq('lead_type', 'eligibility')
-          .order('created_at', { ascending: false })
-          .limit(5);
+      const existingActive = await findActiveLeadByContact(supabase, {
+        leadType: 'eligibility',
+        phone: cleanPhone,
+        email: cleanEmail,
+      });
 
-        if (recentLeads && recentLeads.length > 0) {
-          const duplicate = recentLeads.find(l => {
-            const lPhoneDigits = (l.phone || '').replace(/\D/g, '');
-            const matchPhone = last10Digits && lPhoneDigits.slice(-10) === last10Digits;
-            const matchEmail = cleanEmail && l.email && l.email.toLowerCase() === cleanEmail.toLowerCase();
-            const diffMs = Date.now() - new Date(l.created_at || Date.now()).getTime();
-            return (matchPhone || matchEmail) && diffMs < 60000;
-          });
-
-          if (duplicate) {
-            isDuplicate = true;
-            leadId = duplicate.id;
-          }
-        }
+      if (existingActive) {
+        isDuplicate = true;
+        leadId = Number(existingActive.id) || null;
       }
 
       if (!isDuplicate) {

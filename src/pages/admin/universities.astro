@@ -557,6 +557,8 @@ try {
 </Layout>
 
 <script>
+  import { autoAdjustImageIfNeeded } from "../../scripts/image-cropper";
+
   const countryToCode: Record<string, string> = {
     "USA": "us",
     "United Kingdom": "uk",
@@ -671,20 +673,33 @@ try {
       const newPhotoInput = document.getElementById("uni-photo") as HTMLInputElement;
       const newRemovePhotoBtn = document.getElementById("remove-photo-btn")!;
 
-      newPhotoInput.addEventListener("change", () => {
+      newPhotoInput.addEventListener("change", async () => {
         const file = newPhotoInput.files?.[0];
-        if (file) {
-          if (file.size > 1024 * 1024) {
-            alert("Image size must be less than 1MB.");
+        if (!file) return;
+        try {
+          const adjusted = await autoAdjustImageIfNeeded({
+            file,
+            maxBytes: 1024 * 1024,
+            maxDimension: 1200,
+            outputMime: file.type === "image/webp" ? "image/webp" : "image/jpeg",
+          });
+          if (!adjusted) {
             newPhotoInput.value = "";
             return;
+          }
+          if (adjusted !== file) {
+            const dt = new DataTransfer();
+            dt.items.add(adjusted);
+            newPhotoInput.files = dt.files;
           }
           const reader = new FileReader();
           reader.onload = (e) => {
             photoPreview.src = e.target?.result as string;
             photoPreviewContainer.classList.remove("hidden");
           };
-          reader.readAsDataURL(file);
+          reader.readAsDataURL(adjusted);
+        } catch {
+          newPhotoInput.value = "";
         }
       });
 
@@ -782,21 +797,11 @@ try {
       });
     });
 
-    // File input preview listener
+    // File input preview listener (handled above via autoAdjustImageIfNeeded)
     const fileInput = document.getElementById("uni-photo") as HTMLInputElement;
     const photoPrev = document.getElementById("photo-preview") as HTMLImageElement;
     const photoPrevCont = document.getElementById("photo-preview-container");
     const removeBtn = document.getElementById("remove-photo-btn");
-
-    if (fileInput && photoPrev && photoPrevCont) {
-      fileInput.addEventListener("change", () => {
-        const file = fileInput.files?.[0];
-        if (file) {
-          photoPrev.src = URL.createObjectURL(file);
-          photoPrevCont.classList.remove("hidden");
-        }
-      });
-    }
 
     if (removeBtn && photoPrevCont && photoExistingInput) {
       removeBtn.addEventListener("click", () => {

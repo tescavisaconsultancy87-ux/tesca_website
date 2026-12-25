@@ -7,6 +7,7 @@ import { sendMail } from '../../utils/mailer';
 import { inquiryConfirmationEmail, inquiryAdminNotificationEmail } from '../../utils/emailTemplates';
 import { runInBackground } from '../../utils/background';
 import { forwardInquiryToCRM } from '../../utils/crmWebhook';
+import { findActiveLeadByContact, ALREADY_REGISTERED_MESSAGE } from '../../utils/leadDedupe';
 
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX = 30; // Increased to prevent false-positive blocks on shared Indian mobile networks (Jio/Airtel CGNAT IPs)
@@ -65,39 +66,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const cleanEmail = email ? sanitizeText(email, 254).toLowerCase() : null;
     const cleanMobile = sanitizeText(mobileNumber, 20);
 
-    // Prevent only accidental double-submits within 60 seconds
-    const phoneDigits = cleanMobile.replace(/\D/g, '');
-    const last10Digits = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
-
-    const { data: recentLeads, error: checkError } = await supabase
-      .from('leads')
-      .select('id, status, phone, email, created_at')
-      .eq('lead_type', 'inquiry')
-      .neq('status', 'completed')
-      .order('created_at', { ascending: false })
-      .limit(5);
-
-    if (checkError) {
-      console.error("[inquiry] Error checking for existing active leads:", checkError);
-    } else if (recentLeads && recentLeads.length > 0) {
-      const duplicate = recentLeads.find(l => {
-        const lPhoneDigits = (l.phone || '').replace(/\D/g, '');
-        const matchPhone = last10Digits && lPhoneDigits.slice(-10) === last10Digits;
-        const matchEmail = cleanEmail && l.email && l.email.toLowerCase() === cleanEmail.toLowerCase();
-        const isWithinWindow = (Date.now() - new Date(l.created_at || Date.now()).getTime()) < 60000;
-        return (matchPhone || matchEmail) && isWithinWindow;
-      });
-
-      if (duplicate) {
-        return new Response(JSON.stringify({ 
-          success: true,
-          leadId: duplicate.id,
-          message: "Your previous inquiry was received. We'll contact you shortly."
-        }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" }
-        });
-      }
+    // Prevent duplicate registrations while an inquiry is pending / not yet completed
+    const existingActive = await findActiveLeadByContact(supabase, {
+      leadType: 'inquiry',
+      phone: cleanMobile,
+      email: cleanEmail,
+    });
+    if (existingActive) {
+      return jsonResponse({ error: ALREADY_REGISTERED_MESSAGE }, 409);
     }
 
     const cleanLeadId = body.leadId ? sanitizeText(body.leadId, 80) : undefined;
