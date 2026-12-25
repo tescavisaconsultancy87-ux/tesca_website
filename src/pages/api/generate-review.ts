@@ -54,7 +54,7 @@ export const POST: APIRoute = async ({ request }) => {
     const body = await request.json().catch(() => ({}));
     countries = sanitizeList(body.countries ?? body.country, 10, 50);
     visaTypes = sanitizeList(body.visaTypes ?? body.visaType, 5, 50);
-    examPreps = sanitizeList(body.examPreps ?? body.examPrep, 5, 50);
+    examPreps = sanitizeList(body.examPreps ?? body.examPrep, 6, 50);
     seoKeywords = sanitizeList(body.seoKeywords ?? body.seoKeyword, 4, 70);
 
     const resolvedSeoPhrase = pickSeoPhrase(seoKeywords, examPreps);
@@ -102,7 +102,7 @@ SEO + GEO + AEO Optimization:
 ${languageRules}
 - Length: 35 to 52 words (2 to 4 short/medium sentences with varied rhythm).
 - Naturally include the exact highlight phrase(s) provided near the end or middle without sounding like a spammy ad.
-- If Exam / Coaching (IELTS, PTE, Spoken English) is given, mention studying/practicing mocks and giving the exam from TESCA.
+- If Exam / Coaching (IELTS, PTE, Spoken English, Interview Prep) is given, mention studying/practicing mock sessions or interview drills at TESCA.
 
 STRICTLY FORBIDDEN (never use these AI clichés or punctuation):
 - "Truly the", "Hands down", "Look no further", "seamless", "stress-free", "hassle-free", "prompt communication", "every step of the way", "at every step", "elevate", "testament", "navigated", "comprehensive", "tailored", "game changer", "top-notch", "exceeded expectations", "dream destination", "journey", "professional and supportive", "guided me smoothly", or em-dashes (—).

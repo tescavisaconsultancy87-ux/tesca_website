@@ -121,6 +121,7 @@ function formatExamLabel(examPrep: string | string[]): string {
     if (lower.includes("ielts")) return "IELTS";
     if (lower.includes("pte")) return "PTE";
     if (lower.includes("spoken")) return "Spoken English";
+    if (lower.includes("interview")) return "Interview Prep";
     return item;
   });
   // Deduplicate if both IELTS and "IELTS and PTE" were picked
@@ -165,12 +166,20 @@ const EN_GU_EXAM_TEMPLATES = [
 
 function buildExamSentence(examLabel: string): string {
   if (!examLabel) return "";
-  const options = [
-    ` Also completed my ${examLabel} coaching here in Surat and cleared my score in the first attempt.`,
-    ` I prepared for ${examLabel} at TESCA as well, and their regular mock tests helped a lot.`,
-    ` Their ${examLabel} training and trainer feedback were equally helpful alongside the visa filing.`,
-    ` Took ${examLabel} classes at the same branch too, and trainers supported me well before exam day.`,
-  ];
+  const isInterviewOnly = examLabel === "Interview Prep";
+  const options = isInterviewOnly
+    ? [
+        " Their mock interview prep here in Surat boosted my confidence before the real interview.",
+        " Also took Interview Prep at TESCA, and the practice sessions made a big difference.",
+        " Their visa and interview prep guidance were equally helpful alongside the paperwork.",
+        " Practiced Interview Prep at the same branch too, and trainers helped me answer clearly without hesitation.",
+      ]
+    : [
+        ` Also completed my ${examLabel} coaching here in Surat and cleared my score in the first attempt.`,
+        ` I prepared for ${examLabel} at TESCA as well, and their regular mock tests helped a lot.`,
+        ` Their ${examLabel} training and trainer feedback were equally helpful alongside the visa filing.`,
+        ` Took ${examLabel} classes at the same branch too, and trainers supported me well before exam day.`,
+      ];
   return pickRandom(options);
 }
 
