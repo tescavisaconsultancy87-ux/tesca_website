@@ -7,6 +7,10 @@ export default defineConfig({
   // Canonical site URL — used for sitemap/canonical generation.
   site: 'https://tescavisa.com',
   trailingSlash: 'never',
+  prefetch: {
+    prefetchAll: false,
+    defaultStrategy: 'hover',
+  },
   build: {
     format: 'file',
   },

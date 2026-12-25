@@ -197,9 +197,15 @@ export default function CounsellorForm() {
       setBookingStatus("idle");
       setIsOpen(true);
     };
+    const onForceClose = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail && detail.closing === "counsellor") setIsOpen(false);
+    };
     window.addEventListener("open-counsellor-form", handleOpen);
+    window.addEventListener("tesca-popup-force-close", onForceClose);
     return () => {
       window.removeEventListener("open-counsellor-form", handleOpen);
+      window.removeEventListener("tesca-popup-force-close", onForceClose);
     };
   }, []);
 
@@ -243,16 +249,20 @@ export default function CounsellorForm() {
   }, [selectedDate]);
 
   useEffect(() => {
+    const manager = (window as any).__tescaPopupManager;
     if (isOpen) {
+      manager?.setActive("counsellor", { manual: true });
       document.body.style.overflow = "hidden";
       document.documentElement.style.overflow = "hidden";
       (window as any).lenis?.stop();
     } else {
+      manager?.clearActive("counsellor");
       document.body.style.overflow = "";
       document.documentElement.style.overflow = "";
       (window as any).lenis?.start();
     }
     return () => {
+      manager?.clearActive("counsellor");
       document.body.style.overflow = "";
       document.documentElement.style.overflow = "";
       (window as any).lenis?.start();

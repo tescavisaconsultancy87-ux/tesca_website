@@ -72,6 +72,18 @@ export default function LiveSocialProofTicker() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [blockedByPopup, setBlockedByPopup] = useState(false);
+
+  useEffect(() => {
+    const onPopupState = (e: Event) => {
+      const active = (e as CustomEvent)?.detail?.activePopup;
+      setBlockedByPopup(Boolean(active));
+    };
+    const manager = (window as any).__tescaPopupManager;
+    if (manager?.getActive?.()) setBlockedByPopup(true);
+    window.addEventListener('tesca-popup-state', onPopupState);
+    return () => window.removeEventListener('tesca-popup-state', onPopupState);
+  }, []);
 
   useEffect(() => {
     // Check if current route is a document or admin page
@@ -147,7 +159,7 @@ export default function LiveSocialProofTicker() {
   return (
     <div
       className={`hidden sm:block fixed bottom-6 left-3 sm:left-6 z-40 max-w-[calc(100vw-5.5rem)] sm:max-w-xs md:max-w-sm transition-all duration-500 transform font-sans ${
-        visible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0 pointer-events-none'
+        visible && !blockedByPopup ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0 pointer-events-none'
       }`}
     >
       <div className="bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl p-2.5 sm:p-3.5 shadow-xl flex items-start gap-2.5 sm:gap-3 relative overflow-hidden group">

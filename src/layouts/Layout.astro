@@ -173,6 +173,165 @@ if (isAdminPage) {
 		<link rel="preconnect" href="https://api.fontshare.com" crossorigin />
 		<link rel="dns-prefetch" href="https://flagcdn.com" />
 
+		<!-- Non-blocking webfont loading (eliminates CSS @import render-blocking waterfall) -->
+		<link rel="preload" as="style" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700,800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+		<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+		<noscript>
+			<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700,800&display=swap" />
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+		</noscript>
+
+		<!-- Global Popup Coordinator: enforces single active popup & passive-scroller-only auto-popups -->
+		<script is:inline>
+		(function() {
+			if (typeof window === 'undefined' || window.__tescaPopupManager) return;
+
+			var SESSION_START_KEY = 'tesca_session_start';
+			var ENGAGED_KEY = 'tesca_user_engaged';
+			var AUTO_SHOWN_KEY = 'tesca_auto_popup_shown';
+			var LAST_AUTO_KEY = 'tesca_last_auto_popup_at';
+			var MAX_SESSION_MS = 3 * 60 * 1000; // Suppress unsolicited auto-popups after 3 minutes on site
+			var DEFAULT_IDLE_MS = 25 * 1000;    // Require 25s with no real action (scrolling alone does NOT reset)
+			var EXIT_IDLE_MS = 12 * 1000;       // Shorter idle threshold for exit-intent when leaving without acting
+
+			function safeGet(key) {
+				try { return sessionStorage.getItem(key); } catch (e) { return null; }
+			}
+			function safeSet(key, val) {
+				try { sessionStorage.setItem(key, val); } catch (e) {}
+			}
+
+			var storedStart = parseInt(safeGet(SESSION_START_KEY) || '', 10);
+			var sessionStart = (!isNaN(storedStart) && storedStart > 0) ? storedStart : Date.now();
+			safeSet(SESSION_START_KEY, String(sessionStart));
+
+			var state = {
+				activePopup: null,
+				lastActionAt: Date.now(),
+				hasEngaged: safeGet(ENGAGED_KEY) === '1'
+			};
+
+			function emitState() {
+				window.dispatchEvent(new CustomEvent('tesca-popup-state', {
+					detail: { activePopup: state.activePopup, hasEngaged: state.hasEngaged }
+				}));
+			}
+
+			function markAction(engaged) {
+				state.lastActionAt = Date.now();
+				if (engaged && !state.hasEngaged) {
+					state.hasEngaged = true;
+					safeSet(ENGAGED_KEY, '1');
+					emitState();
+				}
+			}
+
+			function isFormFieldFocused() {
+				var el = document.activeElement;
+				if (!el) return false;
+				var tag = (el.tagName || '').toLowerCase();
+				return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+			}
+
+			// Track meaningful user actions ONLY (scroll / wheel / touchmove / mousemove intentionally ignored)
+			document.addEventListener('keydown', function(e) {
+				if (e.key === 'Tab' || e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+				var engage = isFormFieldFocused() || e.key === 'Enter';
+				markAction(engage);
+			}, { passive: true, capture: true });
+
+			document.addEventListener('input', function() {
+				markAction(true);
+			}, { passive: true, capture: true });
+
+			document.addEventListener('change', function() {
+				markAction(true);
+			}, { passive: true, capture: true });
+
+			document.addEventListener('submit', function() {
+				markAction(true);
+			}, { passive: true, capture: true });
+
+			document.addEventListener('click', function(e) {
+				var raw = e.target;
+				var el = (raw instanceof Element) ? raw : (raw && raw.parentElement);
+				if (!el || typeof el.closest !== 'function') return;
+				var interactive = el.closest('a, button, select, input, textarea, [role="button"], [role="tab"], [onclick]');
+				if (!interactive) return;
+				// Closing an auto-popup shouldn't skip recording action; ignore popup close buttons for "engaged" flag
+				var isCloseControl = Boolean(interactive.closest('#promo-popup-close, #promo-drawer-close, #soft-cta-close, #soft-cta-secondary-close, #exit-intent-close'));
+				if (isCloseControl) {
+					markAction(false);
+					return;
+				}
+				var href = interactive.getAttribute('href') || '';
+				var onclickAttr = interactive.getAttribute('onclick') || '';
+				var isStrongAction = (
+					interactive.tagName === 'INPUT' ||
+					interactive.tagName === 'SELECT' ||
+					interactive.tagName === 'TEXTAREA' ||
+					interactive.getAttribute('type') === 'submit' ||
+					Boolean(interactive.closest('form')) ||
+					href.indexOf('wa.me') !== -1 ||
+					href.indexOf('whatsapp') !== -1 ||
+					href.indexOf('tel:') !== -1 ||
+					href.indexOf('/inquiry') !== -1 ||
+					onclickAttr.indexOf('openCounsellorForm') !== -1
+				);
+				markAction(isStrongAction);
+			}, { passive: true, capture: true });
+
+			window.__tescaPopupManager = {
+				getActive: function() { return state.activePopup; },
+				hasEngaged: function() { return state.hasEngaged; },
+				getSessionElapsedMs: function() { return Date.now() - sessionStart; },
+				getIdleMs: function() { return Date.now() - state.lastActionAt; },
+				hasAutoPopupBeenShown: function() { return safeGet(AUTO_SHOWN_KEY) === '1'; },
+				markEngaged: function() { markAction(true); },
+				shouldCancelAutoPopups: function() {
+					return state.hasEngaged || (Date.now() - sessionStart) >= MAX_SESSION_MS || safeGet(AUTO_SHOWN_KEY) === '1';
+				},
+				canShowAutoPopup: function(name, opts) {
+					var options = opts || {};
+					if (state.activePopup && state.activePopup !== name) return false;
+					if (options.isTestMode) return true;
+					if (isFormFieldFocused()) return false;
+					if (state.hasEngaged) return false;
+					if ((Date.now() - sessionStart) >= MAX_SESSION_MS) return false;
+					if (safeGet(AUTO_SHOWN_KEY) === '1') return false;
+					var lastAuto = parseInt(safeGet(LAST_AUTO_KEY) || '0', 10);
+					if (lastAuto > 0 && (Date.now() - lastAuto) < MAX_SESSION_MS) return false;
+					var requiredIdle = options.isExitIntent ? EXIT_IDLE_MS : DEFAULT_IDLE_MS;
+					if ((Date.now() - state.lastActionAt) < requiredIdle) return false;
+					return true;
+				},
+				setActive: function(name, opts) {
+					var options = opts || {};
+					if (state.activePopup && state.activePopup !== name) {
+						window.dispatchEvent(new CustomEvent('tesca-popup-force-close', {
+							detail: { keep: name, closing: state.activePopup }
+						}));
+					}
+					state.activePopup = name;
+					if (options.isAuto && !options.isTestMode) {
+						safeSet(AUTO_SHOWN_KEY, '1');
+						safeSet(LAST_AUTO_KEY, String(Date.now()));
+					}
+					if (options.manual) {
+						markAction(true);
+					}
+					emitState();
+				},
+				clearActive: function(name) {
+					if (!name || state.activePopup === name) {
+						state.activePopup = null;
+						emitState();
+					}
+				}
+			};
+		})();
+		</script>
+
 		{!isAdminPage && <ClientRouter />}
 
 		<!-- Handle Vite dynamic import preload failures (stale chunk hashes during dev/deploy) -->
@@ -650,8 +809,8 @@ if (isAdminPage) {
 					autocapture: true,
 					capture_pageview: false, // Explicitly managed for Astro View Transitions
 					capture_pageleave: true,  // Tracks exit rates and time on page
-					disable_session_recording: false,
-					enable_recording_console_log: true,
+					disable_session_recording: true, // Start recording lazily after idle so rrweb doesn't delay page load
+					enable_recording_console_log: false,
 					session_recording: {
 						maskAllInputs: false,
 						maskInputOptions: {
@@ -683,7 +842,14 @@ if (isAdminPage) {
 					},
 					loaded: (ph) => {
 						(window as any).posthog = ph;
-						ph.startSessionRecording();
+						const startRec = () => {
+							try { ph.startSessionRecording(); } catch {}
+						};
+						if ('requestIdleCallback' in window) {
+							(window as any).requestIdleCallback(() => setTimeout(startRec, 2500), { timeout: 5000 });
+						} else {
+							setTimeout(startRec, 3500);
+						}
 					}
 				});
 				(window as any).posthog = posthog;
@@ -2048,10 +2214,12 @@ if (isAdminPage) {
 					};
 				}
 
-				// Soft Modal logic: show after 45s without click on CTA
+				// Soft Modal logic: show only when user is passively scrolling/idle (no actions, <3 min session, no other popup)
 				let hasClickedCTA = false;
 				let softModalTimer: any;
-				
+				let softModalPoll: any;
+
+				const popupManager = (window as any).__tescaPopupManager;
 				const urlParams = new URLSearchParams(window.location.search);
 				const isTestMode = urlParams.get("test-modal") === "true";
 				const isModalShown = !isTestMode && safeStorage.getItem("softModalShown") === "true";
@@ -2063,26 +2231,26 @@ if (isAdminPage) {
 					document.referrer.includes("instagram.com") ||
 					document.referrer.includes("facebook.com");
 
-				// If social traffic, give user space since PromoPopup may show at 5s; delay soft modal to 40s
-				const modalDelay = isSocialAdTraffic ? 40000 : 45000;
+				// Delay soft modal so PromoPopup (if any) gets priority and passive scrollers see it cleanly
+				const modalDelay = isTestMode ? 1500 : (isSocialAdTraffic ? 45000 : 50000);
 
 				const showSoftModal = () => {
-					if (window.location.pathname.toLowerCase().includes("review-generator")) return;
-					// Don't show soft modal if main promo popup is currently visible or recently closed
-					const mainPromo = document.getElementById("promo-popup-overlay");
-					if (mainPromo && !mainPromo.classList.contains("hidden")) return;
-					const lastPromoClosed = safeStorage.getItem("main_popup_closed_at", true);
-					if (lastPromoClosed && (Date.now() - parseInt(lastPromoClosed, 10)) < 60000) return;
-
+					if (window.location.pathname.toLowerCase().includes("review-generator")) return false;
+					if (popupManager && !popupManager.canShowAutoPopup("soft-cta", { isTestMode })) {
+						return false;
+					}
 					const modal = document.getElementById("soft-cta-modal");
 					const card = document.getElementById("soft-cta-card");
 					if (modal && card) {
+						popupManager?.setActive("soft-cta", { isAuto: true, isTestMode });
 						modal.classList.remove("pointer-events-none", "opacity-0");
 						modal.classList.add("opacity-100");
 						card.classList.remove("scale-95", "opacity-0");
 						card.classList.add("scale-100", "opacity-100");
 						(window as any).lenis?.stop();
+						return true;
 					}
+					return false;
 				};
 
 				const closeSoftModal = () => {
@@ -2095,13 +2263,26 @@ if (isAdminPage) {
 						card.classList.add("scale-95", "opacity-0");
 						(window as any).lenis?.start();
 						safeStorage.setItem("softModalShown", "true");
+						popupManager?.clearActive("soft-cta");
 					}
 				};
+
+				const handleForceCloseSoft = (e: Event) => {
+					const detail = (e as CustomEvent)?.detail;
+					if (detail && detail.closing === "soft-cta") {
+						closeSoftModal();
+					}
+				};
+				window.addEventListener("tesca-popup-force-close", handleForceCloseSoft);
 
 				const cancelSoftModal = () => {
 					if (softModalTimer) {
 						clearTimeout(softModalTimer);
 						softModalTimer = null;
+					}
+					if (softModalPoll) {
+						clearInterval(softModalPoll);
+						softModalPoll = null;
 					}
 					hasClickedCTA = true;
 					if (!isTestMode) {
@@ -2146,11 +2327,23 @@ if (isAdminPage) {
 					// Hook into open-counsellor-form event
 					window.addEventListener("open-counsellor-form", cancelSoftModal);
 
-					// Trigger timer
+					// Trigger timer, then softly poll until user is passively scrolling/idle (or cancel if engaged / >3 min)
 					softModalTimer = setTimeout(() => {
-						if (!hasClickedCTA) {
-							showSoftModal();
+						if (hasClickedCTA) return;
+						if (showSoftModal()) return;
+						if (!isTestMode && popupManager?.shouldCancelAutoPopups()) {
+							cancelSoftModal();
+							return;
 						}
+						softModalPoll = setInterval(() => {
+							if (hasClickedCTA || (!isTestMode && popupManager?.shouldCancelAutoPopups())) {
+								cancelSoftModal();
+								return;
+							}
+							if (showSoftModal()) {
+								cancelSoftModal();
+							}
+						}, 2500);
 					}, modalDelay);
 
 					// Close handles
@@ -2264,6 +2457,7 @@ if (isAdminPage) {
 					window.removeEventListener("scroll", handleScroll);
 					if (handleCtaClick) document.removeEventListener("click", handleCtaClick);
 					if (cancelSoftModal) window.removeEventListener("open-counsellor-form", cancelSoftModal);
+					window.removeEventListener("tesca-popup-force-close", handleForceCloseSoft);
 					if (rafId) cancelAnimationFrame(rafId);
 					if ((window as any).lenis) {
 						(window as any).lenis.destroy();
@@ -2271,6 +2465,7 @@ if (isAdminPage) {
 					}
 					if (rotationInterval) clearInterval(rotationInterval);
 					if (softModalTimer) clearTimeout(softModalTimer);
+					if (softModalPoll) clearInterval(softModalPoll);
 				}, { once: true });
 			}
 

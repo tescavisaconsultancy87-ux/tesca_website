@@ -313,6 +313,7 @@
 
       if (errorBox) errorBox.classList.add('hidden');
 
+      (window as any).__tescaPopupManager?.setActive('whatsapp', { manual: true });
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       document.body.style.overflow = 'hidden';
@@ -330,12 +331,18 @@
       if (!modal || !card) return;
       card.classList.remove('scale-100', 'opacity-100');
       card.classList.add('scale-95', 'opacity-0');
+      (window as any).__tescaPopupManager?.clearActive('whatsapp');
       setTimeout(() => {
         modal.classList.remove('flex');
         modal.classList.add('hidden');
         document.body.style.overflow = '';
       }, 200);
     }
+
+    window.addEventListener('tesca-popup-force-close', (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail && detail.closing === 'whatsapp') closeModal();
+    });
 
     closeBtn?.addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {

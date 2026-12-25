@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 import { supabase } from "../utils/supabase";
+import { withSsrCache } from "../utils/ssrCache";
 import Layout from "../layouts/Layout.astro";
 import CountrySelector from "../components/CountrySelector";
 import StudentCarousel from "../components/StudentCarousel";
@@ -51,19 +52,24 @@ const SVG = {
   ChevronDown: (id: string, cls: string) => `<svg id="${id}" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}"><path d="m6 9 6 6 6-6"/></svg>`
 };
 
-let stories = [];
-let visaUpdates = [];
-let combinedCarouselItems = [];
+let stories: any[] = [];
+let visaUpdates: any[] = [];
+let combinedCarouselItems: any[] = [];
 let videos: any[] = [];
-let socialCauses = [];
+let socialCauses: any[] = [];
 
-// 1. Initiate database fetches concurrently
-const [storiesRes, videosRes, updatesRes, causesRes] = await Promise.all([
-  supabase.from('success_stories').select('*').is('deleted_at', null).order('id', { ascending: false }).then(res => res, err => ({ data: [], error: err })),
-  supabase.from('carousel_videos').select('*').is('deleted_at', null).order('id', { ascending: false }).then(res => res, err => ({ data: [], error: err })),
-  supabase.from('visa_updates').select('*').is('deleted_at', null).then(res => res, err => ({ data: [], error: err })),
-  supabase.from('social_causes').select('*').is('deleted_at', null).order('id', { ascending: false }).then(res => res, err => ({ data: [], error: err }))
-]);
+// 1. Initiate database fetches concurrently with short in-memory TTL cache for warm edge isolates
+const [storiesRes, videosRes, updatesRes, causesRes] = await withSsrCache(
+  'home:data:v1',
+  60_000,
+  () => Promise.all([
+    supabase.from('success_stories').select('id, name, photo, type, score, country').is('deleted_at', null).order('id', { ascending: false }).then(res => res, err => ({ data: [], error: err })),
+    supabase.from('carousel_videos').select('id, title, thumbnail_url, video_url').is('deleted_at', null).order('id', { ascending: false }).then(res => res, err => ({ data: [], error: err })),
+    supabase.from('visa_updates').select('id, title, date, tag, tag_bg, link').is('deleted_at', null).then(res => res, err => ({ data: [], error: err })),
+    supabase.from('social_causes').select('id, title, thumbnail_url, link_url, platform').is('deleted_at', null).order('id', { ascending: false }).then(res => res, err => ({ data: [], error: err }))
+  ]),
+  (results) => results.every(r => !r?.error)
+);
 
 // 2. Perform transformations and error handling
 if (storiesRes.error) {
@@ -396,7 +402,7 @@ if (causesRes.error) {
   </section>
 
   {/* ==================== STUDENT SUCCESS STORIES ==================== */}
-  <StudentCarousel stories={combinedCarouselItems} client:load />
+  <StudentCarousel stories={combinedCarouselItems} client:visible />
 
   {/* ==================== SECTION: OUR SOCIAL ==================== */}
   {socialCauses.length > 0 && (

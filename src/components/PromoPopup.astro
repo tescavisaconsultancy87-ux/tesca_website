@@ -1,35 +1,21 @@
 ---
 // PromoPopup.astro
-// Clean Poster Image Popup (Type 1: Custom Link Redirect, Type 2: Lead Submission Page Redirect) & Drawer
-import { supabase } from "../utils/supabase";
+// Clean Poster Image Popup & Smart Drawer (hydrated client-side from cached /api/popup-settings so SSR TTFB stays instant)
 
-let activePopups: any[] = [];
-try {
-  const { data } = await supabase
-    .from('popup_settings')
-    .select('*')
-    .eq('is_active', true)
-    .order('id', { ascending: false });
-
-  activePopups = data && data.length > 0 ? data : [];
-} catch (e) {
-  activePopups = [];
-}
-
-// Fallback popup if DB returns empty list during build
+// Lightweight shell popup used until client-side /api/popup-settings resolves
 const defaultPopup = {
   id: "default-consultation",
   title: "Free Study Abroad & Visa Counselling",
   subtitle: "Plan your international education journey with TESCA. Get expert university shortlisting, IELTS coaching, and 97% visa success guidance!",
   image_url: null,
-  delay_seconds: 5,
+  delay_seconds: 20,
   button_text: "Book Free Consultation",
   link_url: "/inquiry",
   redirect_to_link: true,
   lead_capture_enabled: false
 };
 
-const popupsList = activePopups.length > 0 ? activePopups : [defaultPopup];
+const popupsList = [defaultPopup];
 
 const getPopupTargetUrl = (p: any) => {
   if (p.link_url && p.link_url.trim().length > 0) {
@@ -41,11 +27,7 @@ const getPopupTargetUrl = (p: any) => {
   return "/inquiry";
 };
 
-const isDrawerPopup = (p: any) =>
-  p.show_in_drawer === true ||
-  (Array.isArray(p.required_fields) && p.required_fields.includes("show_in_drawer"));
-
-const drawerPopup = popupsList.find(isDrawerPopup) || popupsList[0];
+const drawerPopup = popupsList[0];
 const initialPopup = popupsList[0];
 const delaySeconds = Math.max(initialPopup?.delay_seconds || 20, 20);
 ---
@@ -251,7 +233,11 @@ const delaySeconds = Math.max(initialPopup?.delay_seconds || 20, 20);
 
 <script>
   let popupTimer: ReturnType<typeof setTimeout> | null = null;
+  let popupPoll: ReturnType<typeof setInterval> | null = null;
   let currentSlideIndex = 0;
+  let hasLivePopups: boolean | null = null;
+  let forceCloseHandler: ((e: Event) => void) | null = null;
+  let popupStateHandler: ((e: Event) => void) | null = null;
 
   function escapeHtml(str: any): string {
     if (!str) return "";
@@ -378,8 +364,22 @@ const delaySeconds = Math.max(initialPopup?.delay_seconds || 20, 20);
       clearTimeout(popupTimer);
       popupTimer = null;
     }
+    if (popupPoll) {
+      clearInterval(popupPoll);
+      popupPoll = null;
+    }
+    if (forceCloseHandler) {
+      window.removeEventListener("tesca-popup-force-close", forceCloseHandler);
+      forceCloseHandler = null;
+    }
+    if (popupStateHandler) {
+      window.removeEventListener("tesca-popup-state", popupStateHandler);
+      popupStateHandler = null;
+    }
 
     if (isAdminOrExcludedPath()) return;
+
+    const popupManager = (window as any).__tescaPopupManager;
 
     const mainOverlay = document.getElementById("promo-popup-overlay");
     const mainCard = document.getElementById("promo-popup-card");
@@ -452,24 +452,33 @@ const delaySeconds = Math.max(initialPopup?.delay_seconds || 20, 20);
     };
 
     const showDrawer = () => {
-      if (!drawerCard) return;
+      if (!drawerCard || hasLivePopups === false) return;
+      if (popupManager && popupManager.getActive()) return;
       const lastDrawerClosed = safeGetSession("promo_drawer_closed_at");
       if (lastDrawerClosed && !isTestMode) return;
       drawerCard.classList.remove("translate-y-12", "opacity-0", "pointer-events-none");
       drawerCard.classList.add("translate-y-0", "opacity-100");
     };
 
+    const hideDrawerVisual = () => {
+      if (!drawerCard) return;
+      drawerCard.classList.remove("translate-y-0", "opacity-100");
+      drawerCard.classList.add("translate-y-12", "opacity-0", "pointer-events-none");
+    };
+
     const closeDrawer = () => {
       safeSetSession("promo_drawer_closed_at", Date.now().toString());
-      if (drawerCard) {
-        drawerCard.classList.remove("translate-y-0", "opacity-100");
-        drawerCard.classList.add("translate-y-12", "opacity-0", "pointer-events-none");
-      }
+      hideDrawerVisual();
     };
 
     if (drawerCloseBtn) drawerCloseBtn.onclick = closeDrawer;
 
-    const showMainPopup = () => {
+    const showMainPopup = (isManual = false): boolean => {
+      if (!isManual && hasLivePopups === false) return false;
+      if (!isManual && popupManager && !popupManager.canShowAutoPopup("promo", { isTestMode })) {
+        return false;
+      }
+
       // Check if user came from social media, mobile in-app browser, or UTM campaign
       const ua = (navigator.userAgent || "").toLowerCase();
       const isSocialApp = ua.includes("instagram") || ua.includes("fban") || ua.includes("fbav") || ua.includes("tiktok");
@@ -480,11 +489,16 @@ const delaySeconds = Math.max(initialPopup?.delay_seconds || 20, 20);
       const isMobileScreen = window.innerWidth < 768;
 
       // On mobile social in-app browsers, never show full-screen blocking modal — show smooth non-intrusive drawer instead!
-      if ((isSocialApp || isSocialReferral) && isMobileScreen && !isTestMode) {
-        showDrawer();
-        return;
+      if (!isManual && (isSocialApp || isSocialReferral) && isMobileScreen && !isTestMode) {
+        if (!popupManager || !popupManager.getActive()) {
+          showDrawer();
+          return true;
+        }
+        return false;
       }
 
+      hideDrawerVisual();
+      popupManager?.setActive("promo", { isAuto: !isManual, manual: isManual, isTestMode });
       mainOverlay.classList.remove("hidden");
       if (!isMobileScreen) {
         document.body.style.overflow = "hidden";
@@ -493,54 +507,79 @@ const delaySeconds = Math.max(initialPopup?.delay_seconds || 20, 20);
         mainCard.classList.remove("scale-95", "opacity-0");
         mainCard.classList.add("scale-100", "opacity-100");
       });
+      return true;
     };
 
-    const closeMainPopup = () => {
+    const closeMainPopup = (showDrawerAfter = true) => {
       safeSetSession("main_popup_closed_at", Date.now().toString());
       mainCard.classList.remove("scale-100", "opacity-100");
       mainCard.classList.add("scale-95", "opacity-0");
       document.body.style.overflow = "";
+      popupManager?.clearActive("promo");
       setTimeout(() => {
         mainOverlay.classList.add("hidden");
-        showDrawer();
+        if (showDrawerAfter && (!popupManager || !popupManager.getActive())) {
+          showDrawer();
+        }
       }, 300);
     };
 
-    if (mainCloseBtn) mainCloseBtn.onclick = closeMainPopup;
+    forceCloseHandler = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail && detail.closing === "promo") {
+        closeMainPopup(false);
+      }
+    };
+    window.addEventListener("tesca-popup-force-close", forceCloseHandler);
+
+    popupStateHandler = (e: Event) => {
+      const active = (e as CustomEvent)?.detail?.activePopup;
+      if (active) hideDrawerVisual();
+    };
+    window.addEventListener("tesca-popup-state", popupStateHandler);
+
+    if (mainCloseBtn) mainCloseBtn.onclick = () => closeMainPopup(true);
     mainOverlay.onclick = (e) => {
-      if (e.target === mainOverlay) closeMainPopup();
+      if (e.target === mainOverlay) closeMainPopup(true);
     };
 
     if (reopenBtn) {
       reopenBtn.onclick = () => {
-        showMainPopup();
+        showMainPopup(true);
       };
     }
 
-    // Keyboard Arrow Navigation
-    window.onkeydown = (e) => {
+    // Keyboard Arrow Navigation & Escape close
+    window.addEventListener("keydown", (e) => {
       if (mainOverlay && !mainOverlay.classList.contains("hidden")) {
+        if (e.key === "Escape") closeMainPopup(true);
         if (e.key === "ArrowLeft") goToSlide(currentSlideIndex - 1);
         if (e.key === "ArrowRight") goToSlide(currentSlideIndex + 1);
       }
-    };
+    });
 
-    // Client-side dynamic fetch: always fetch the latest active popups from Supabase via API
-    fetch("/api/popup-settings", { cache: "no-store" })
+    // Client-side dynamic fetch from edge-cached API (no SSR blocking query)
+    fetch("/api/popup-settings")
       .then((res) => (res.ok ? res.json() : null))
       .then((popups: any[]) => {
         if (!Array.isArray(popups)) return;
 
         if (popups.length === 0) {
-          // No active popups: remove popup overlay and drawer
+          hasLivePopups = false;
           if (popupTimer) {
             clearTimeout(popupTimer);
             popupTimer = null;
+          }
+          if (popupPoll) {
+            clearInterval(popupPoll);
+            popupPoll = null;
           }
           mainOverlay?.remove();
           drawerOverlay?.remove();
           return;
         }
+
+        hasLivePopups = true;
 
         // Preload popup images for immediate display without pop-in delay
         popups.forEach((p) => {
@@ -594,24 +633,45 @@ const delaySeconds = Math.max(initialPopup?.delay_seconds || 20, 20);
         console.warn("Could not fetch live popup settings, using initial render:", err);
       });
 
-    // Trigger popup after delaySec seconds (minimum 40s on mobile, 20s on desktop to prevent intrusion & rageclicks)
+    // Only show popup when user is passively scrolling/idle (no meaningful actions, <3 min session, no other popup)
     const isMobileDevice = window.innerWidth < 768;
-    const minDelay = isMobileDevice ? 40 : 20;
+    const minDelay = isMobileDevice ? 35 : 20;
     const configuredDelay = Number(mainOverlay.getAttribute("data-delay")) || 20;
     const delaySec = isTestMode ? 1 : Math.max(configuredDelay, minDelay);
-    popupTimer = setTimeout(() => {
-      if (isAdminOrExcludedPath()) return;
+
+    const tryShowAutoPopup = () => {
+      if (isAdminOrExcludedPath()) return true;
+      if (hasLivePopups === false) return true;
+      if (hasLivePopups === null && !isTestMode) return false; // wait for live API response first
 
       const currentClosed = safeGetSession("main_popup_closed_at");
       if (currentClosed && !isTestMode) {
         const elapsed = Date.now() - parseInt(currentClosed, 10);
         if (elapsed < 3 * 60 * 1000) {
-          showDrawer();
-          return;
+          if (!popupManager || !popupManager.getActive()) {
+            showDrawer();
+          }
+          return true;
         }
       }
 
-      showMainPopup();
+      if (!isTestMode && popupManager?.shouldCancelAutoPopups()) {
+        return true;
+      }
+
+      return showMainPopup(false);
+    };
+
+    popupTimer = setTimeout(() => {
+      if (tryShowAutoPopup()) return;
+      popupPoll = setInterval(() => {
+        if (tryShowAutoPopup()) {
+          if (popupPoll) {
+            clearInterval(popupPoll);
+            popupPoll = null;
+          }
+        }
+      }, 2500);
     }, delaySec * 1000);
   }
 

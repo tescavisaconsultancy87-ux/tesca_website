@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 import { supabase } from "../utils/supabase";
+import { withSsrCache } from "../utils/ssrCache";
 import Layout from "../layouts/Layout.astro";
 import AICounsellor from "../components/AICounsellor";
 
@@ -15,13 +16,18 @@ import { resolvePostsWithUniqueThumbnails } from "../utils/blogImages.mjs";
 
 // Fetch blog posts from Supabase (with static fallback)
 let blogPosts = staticBlogPosts;
-let visaUpdates = [];
+let visaUpdates: any[] = [];
 
-// 1. Initiate database fetches concurrently
-const [blogRes, updatesRes] = await Promise.all([
-  supabase.from('blog_posts').select('*').eq('is_published', true).is('deleted_at', null).order('id', { ascending: false }).then(res => res, err => ({ data: [], error: err })),
-  supabase.from('visa_updates').select('*').is('deleted_at', null).then(res => res, err => ({ data: [], error: err }))
-]);
+// 1. Initiate database fetches concurrently (skip unused heavy `content` and `faq` columns on listing page)
+const [blogRes, updatesRes] = await withSsrCache(
+  'blog:list:v1',
+  60_000,
+  () => Promise.all([
+    supabase.from('blog_posts').select('id, slug, title, description, date, tag, tag_bg, views, source, thumbnail_url, created_at').eq('is_published', true).is('deleted_at', null).order('id', { ascending: false }).then(res => res, err => ({ data: [], error: err })),
+    supabase.from('visa_updates').select('id, title, date, tag, tag_bg, link').is('deleted_at', null).then(res => res, err => ({ data: [], error: err }))
+  ]),
+  (results) => results.every(r => !r?.error)
+);
 
 // 2. Perform transformations and error handling
 if (blogRes.error) {
@@ -36,12 +42,12 @@ if (blogRes.error) {
     tag: p.tag,
     tagBg: p.tag_bg,
     link: `/blog/${p.slug}`,
-    content: p.content,
+    content: "",
     views: typeof p.views === 'number' ? p.views : 0,
     source: p.source || 'manual',
     thumbnail_url: p.thumbnail_url || null,
     created_at: p.created_at,
-    faq: p.faq || [],
+    faq: [],
   }));
 
   const dbSlugs = new Set(dbPosts.map(p => p.slug));

@@ -297,7 +297,9 @@ export default function AICounsellor() {
   // Lock body scroll and intercept touch/wheel events when chat is open
   useEffect(() => {
     const lenis = (window as any).lenis;
+    const manager = (window as any).__tescaPopupManager;
     if (isOpen) {
+      manager?.setActive("ai-chat", { manual: true });
       document.body.style.overflow = "hidden";
       document.documentElement.style.overflow = "hidden";
       lenis?.stop();
@@ -310,18 +312,27 @@ export default function AICounsellor() {
         e.preventDefault();
       };
 
+      const onForceClose = (e: Event) => {
+        const detail = (e as CustomEvent)?.detail;
+        if (detail && detail.closing === "ai-chat") setIsOpen(false);
+      };
+
       window.addEventListener("wheel", preventDefault, { passive: false });
       window.addEventListener("touchmove", preventDefault, { passive: false });
+      window.addEventListener("tesca-popup-force-close", onForceClose);
 
       return () => {
         window.removeEventListener("wheel", preventDefault);
         window.removeEventListener("touchmove", preventDefault);
+        window.removeEventListener("tesca-popup-force-close", onForceClose);
+        manager?.clearActive("ai-chat");
         const currentLenis = (window as any).lenis;
         currentLenis?.start();
         document.body.style.overflow = "";
         document.documentElement.style.overflow = "";
       };
     } else {
+      manager?.clearActive("ai-chat");
       document.body.style.overflow = "";
       document.documentElement.style.overflow = "";
       lenis?.start();

@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 import { supabase } from "../utils/supabase";
+import { withSsrCache } from "../utils/ssrCache";
 import Layout from "../layouts/Layout.astro";
 import AICounsellor from "../components/AICounsellor";
 const SVG = {
@@ -8,12 +9,17 @@ const SVG = {
   ArrowUpRight: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block"><line x1="7" x2="17" y1="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>`
 };
 
-let visaUpdates = [];
+let visaUpdates: any[] = [];
 try {
-  const { data, error } = await supabase
-    .from('visa_updates')
-    .select('*')
-    .is('deleted_at', null);
+  const { data, error } = await withSsrCache(
+    'updates:list:v1',
+    60_000,
+    () => supabase
+      .from('visa_updates')
+      .select('id, title, date, tag, tag_bg, link')
+      .is('deleted_at', null),
+    (res) => !res.error
+  );
 
   if (error) throw error;
   

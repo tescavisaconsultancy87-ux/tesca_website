@@ -3,6 +3,7 @@ export const prerender = false;
 import Layout from "../layouts/Layout.astro";
 import AICounsellor from "../components/AICounsellor";
 import { supabase } from "../utils/supabase";
+import { withSsrCache } from "../utils/ssrCache";
 
 const COUNTRY_CODE_MAP: Record<string, string> = {
   canada: "ca", australia: "au", "united kingdom": "gb", uk: "gb",
@@ -19,11 +20,16 @@ const countryToCode = (country: string) => {
 let stories: any[] = [];
 
 try {
-  const { data, error } = await supabase
-    .from('success_stories')
-    .select('*')
-    .is('deleted_at', null)
-    .order('id', { ascending: false });
+  const { data, error } = await withSsrCache(
+    'gallery:stories:v1',
+    60_000,
+    () => supabase
+      .from('success_stories')
+      .select('id, name, photo, type, score, country')
+      .is('deleted_at', null)
+      .order('id', { ascending: false }),
+    (res) => !res.error
+  );
 
   if (!error && data) {
     stories = data;

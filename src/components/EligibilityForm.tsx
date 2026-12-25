@@ -402,21 +402,29 @@ export default function EligibilityForm() {
   const [isCgpa, setIsCgpa] = useState<boolean>(false);
   const [academicScore, setAcademicScore] = useState<string>("");
   
-  // Container height lock ref to eliminate scroll jumping on step transitions
+  // Container ref to scroll the next step smoothly right in front of the user
   const formContainerRef = useRef<HTMLDivElement>(null);
-  const [containerMinHeight, setContainerMinHeight] = useState<number | undefined>(undefined);
+  const isFirstStepRenderRef = useRef(true);
 
   useEffect(() => {
-    if (formContainerRef.current) {
-      const currentH = formContainerRef.current.offsetHeight;
-      if (currentH > 0) {
-        setContainerMinHeight(currentH);
-        const timer = setTimeout(() => {
-          setContainerMinHeight(undefined);
-        }, 400);
-        return () => clearTimeout(timer);
-      }
+    if (isFirstStepRenderRef.current) {
+      isFirstStepRenderRef.current = false;
+      return;
     }
+    const timer = window.setTimeout(() => {
+      const el = formContainerRef.current;
+      if (!el) return;
+      const header = document.querySelector('header');
+      const headerOffset = (header ? header.getBoundingClientRect().height : (window.innerWidth >= 768 ? 96 : 80)) + 16;
+      const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerOffset);
+      const lenis = (window as unknown as { lenis?: { scrollTo: (y: number, opts?: { duration?: number }) => void } }).lenis;
+      if (lenis && typeof lenis.scrollTo === 'function') {
+        lenis.scrollTo(targetY, { duration: 0.45 });
+      } else {
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      }
+    }, 60);
+    return () => window.clearTimeout(timer);
   }, [step]);
   
   // Lead Info
@@ -731,8 +739,7 @@ export default function EligibilityForm() {
   return (
     <div 
       ref={formContainerRef}
-      style={{ minHeight: containerMinHeight ? `${containerMinHeight}px` : undefined }}
-      className="w-full max-w-4xl mx-auto min-h-[500px] transition-[min-height] duration-300 ease-out"
+      className="w-full max-w-4xl mx-auto min-h-[420px] scroll-mt-28"
     >
       <AnimatePresence mode="wait">
         
