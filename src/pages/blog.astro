@@ -6,7 +6,6 @@ import Layout from "../layouts/Layout.astro";
 import AICounsellor from "../components/AICounsellor";
 
 const SVG = {
-  Newspaper: (cls = "") => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>`,
   ArrowUpRight: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block"><line x1="7" x2="17" y1="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>`,
   Eye: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`
 };
@@ -16,20 +15,21 @@ import { resolvePostsWithUniqueThumbnails } from "../utils/blogImages.mjs";
 
 // Fetch blog posts from Supabase (with static fallback)
 let blogPosts = staticBlogPosts;
-let visaUpdates: any[] = [];
 
-// 1. Initiate database fetches concurrently (skip unused heavy `content` and `faq` columns on listing page)
-const [blogRes, updatesRes] = await withSsrCache(
-  'blog:list:v1',
+// Skip unused heavy `content` and `faq` columns on listing page
+const blogRes = await withSsrCache(
+  'blog:list:v2',
   60_000,
-  () => Promise.all([
-    supabase.from('blog_posts').select('id, slug, title, description, date, tag, tag_bg, views, source, thumbnail_url, created_at').eq('is_published', true).is('deleted_at', null).order('id', { ascending: false }).then(res => res, err => ({ data: [], error: err })),
-    supabase.from('visa_updates').select('id, title, date, tag, tag_bg, link').is('deleted_at', null).then(res => res, err => ({ data: [], error: err }))
-  ]),
-  (results) => results.every(r => !r?.error)
+  () => supabase
+    .from('blog_posts')
+    .select('id, slug, title, description, date, tag, tag_bg, views, source, thumbnail_url, created_at')
+    .eq('is_published', true)
+    .is('deleted_at', null)
+    .order('id', { ascending: false })
+    .then(res => res, err => ({ data: [], error: err })),
+  (res) => !res?.error
 );
 
-// 2. Perform transformations and error handling
 if (blogRes.error) {
   console.error("Failed to fetch blog posts from Supabase, using static fallback:", blogRes.error);
 } else if (blogRes.data) {
@@ -57,46 +57,9 @@ if (blogRes.error) {
 
 const blogThumbMap = resolvePostsWithUniqueThumbnails(blogPosts);
 
-if (updatesRes.error) {
-  console.error("Failed to fetch visa updates in blog page:", updatesRes.error);
-} else if (updatesRes.data) {
-  const parseUpdateDate = (dateStr: string) => {
-    const normalized = (dateStr || '').trim();
-    if (/^\d{4}$/.test(normalized)) {
-      return {
-        timestamp: new Date(`${normalized}-01-01T00:00:00Z`).getTime(),
-        year: normalized
-      };
-    }
-    const parsed = Date.parse(normalized);
-    if (!isNaN(parsed)) {
-      const dateObj = new Date(parsed);
-      return {
-        timestamp: parsed,
-        year: String(dateObj.getFullYear())
-      };
-    }
-    const yearMatch = normalized.match(/\b(20\d{2})\b/);
-    const year = yearMatch ? yearMatch[1] : "Unknown";
-    return {
-      timestamp: yearMatch ? new Date(`${year}-01-01T00:00:00Z`).getTime() : 0,
-      year
-    };
-  };
-
-  const mapped = updatesRes.data.map(u => {
-    const parsed = parseUpdateDate(u.date);
-    return {
-      ...u,
-      tagBg: u.tag_bg,
-      _timestamp: parsed.timestamp
-    };
-  });
-
-  visaUpdates = mapped
-    .sort((a, b) => b._timestamp - a._timestamp)
-    .slice(0, 3);
-}
+const mostViewedPosts = [...blogPosts]
+  .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))
+  .slice(0, 3);
 ---
 
 <Layout
@@ -181,41 +144,44 @@ if (updatesRes.error) {
         </div>
       </div>
 
-      <!-- Right Column: Live Bulletins Sidebar (4 cols) -->
-      <div class="lg:col-span-4 space-y-8">
+      <!-- Right Column: Most Viewed Sidebar (4 cols) -->
+      <aside class="lg:col-span-4 space-y-8" aria-label="Most viewed guides">
         <div class="border-b border-slate-100 pb-3 flex justify-between items-center">
-          <h2 class="text-xl font-bold font-display text-slate-800 tracking-tight">Latest Visa Bulletins</h2>
-          <a href="/updates" class="text-xs font-semibold text-accent-blue hover:underline">View all</a>
+          <h2 class="text-xl font-bold font-display text-slate-800 tracking-tight">Most Viewed</h2>
         </div>
 
-        {visaUpdates.length === 0 ? (
+        {mostViewedPosts.length === 0 ? (
           <div class="text-center py-10 bg-slate-50 rounded-2xl border border-slate-200/50">
-            <span set:html={SVG.Newspaper("w-10 h-10 mx-auto text-slate-300 mb-2")} />
-            <p class="text-xs text-slate-400">No updates listed recently.</p>
+            <span set:html={SVG.Eye} class="inline-flex w-8 h-8 items-center justify-center mx-auto text-slate-300 mb-2" aria-hidden="true" />
+            <p class="text-xs text-slate-400">No guides listed yet.</p>
           </div>
         ) : (
           <div class="space-y-4">
-            {visaUpdates.map(item => (
-              <a 
-                href={item.link}
-                target={item.link.startsWith("http") ? "_blank" : undefined}
-                rel={item.link.startsWith("http") ? "noopener noreferrer" : undefined}
-                class="group block bg-white border border-slate-150 rounded-xl p-4 hover:shadow-md transition-all duration-350 no-underline cursor-pointer"
+            {mostViewedPosts.map(post => (
+              <a
+                href={post.link}
+                class="group block bg-white border border-slate-200 rounded-xl p-4 hover:shadow-md hover:border-accent-blue/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/40 transition-all duration-300 no-underline cursor-pointer"
               >
-                <div class="flex items-center gap-2 mb-2">
-                  <span class="text-[10px] font-semibold text-slate-400">{item.date}</span>
-                  <span class={`text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded border ${item.tagBg}`}>
-                    {item.tag}
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-[10px] font-semibold text-slate-400 shrink-0">{post.date}</span>
+                    <span class={`text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border truncate ${post.tagBg}`}>
+                      {post.tag}
+                    </span>
+                  </div>
+                  <span class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 tabular-nums shrink-0" title="Views">
+                    <span set:html={SVG.Eye} class="flex items-center" aria-hidden="true" />
+                    <span>{post.views ?? 0}</span>
                   </span>
                 </div>
-                <h4 class="text-xs font-bold text-slate-850 group-hover:text-accent-blue transition-colors leading-snug line-clamp-2">
-                  {item.title}
-                </h4>
+                <h3 class="text-xs font-bold text-slate-850 group-hover:text-accent-blue transition-colors leading-snug line-clamp-2">
+                  {post.title}
+                </h3>
               </a>
             ))}
           </div>
         )}
-      </div>
+      </aside>
 
     </div>
 
