@@ -564,7 +564,15 @@ if (isAdminPage) {
 					if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
 					if (anchor.target && anchor.target !== '_self') return false;
 					if (anchor.hasAttribute('download')) return false;
-					if (href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) return false;
+					if (
+						href.startsWith('#') ||
+						href.startsWith('javascript:') ||
+						href.startsWith('mailto:') ||
+						href.startsWith('tel:') ||
+						href.startsWith('whatsapp:') ||
+						href.includes('wa.me') ||
+						href.includes('api.whatsapp.com')
+					) return false;
 					try {
 						const url = new URL(anchor.href, window.location.href);
 						if (url.origin !== window.location.origin) return false;
@@ -573,6 +581,20 @@ if (isAdminPage) {
 					} catch {
 						return false;
 					}
+				}
+
+				function isSilentRequest(input, init) {
+					if (init && init.keepalive === true) return true;
+					const hdrs = (init && init.headers) || (input instanceof Request ? input.headers : null);
+					if (!hdrs) return false;
+					if (hdrs instanceof Headers) return hdrs.get('x-tesca-silent') === '1';
+					if (Array.isArray(hdrs)) {
+						return hdrs.some((pair) => String(pair[0]).toLowerCase() === 'x-tesca-silent' && String(pair[1]) === '1');
+					}
+					for (const k in hdrs) {
+						if (k.toLowerCase() === 'x-tesca-silent' && String(hdrs[k]) === '1') return true;
+					}
+					return false;
 				}
 
 				document.addEventListener('click', (e) => {
@@ -600,15 +622,29 @@ if (isAdminPage) {
 					}
 				}, { capture: true });
 
+				// Record submit timestamp in capture phase so AJAX mutation fetches trigger the loader
 				document.addEventListener('submit', (e) => {
+					const form = e.target;
+					const isNoLoader = Boolean(form instanceof Element && (form.hasAttribute('data-no-loader') || form.closest('[data-no-loader]')));
 					if (mode === 'nav' || mode === 'fetch') {
 						e.preventDefault();
 						e.stopPropagation();
 						return;
 					}
-					lastClickAt = Date.now();
-					if (mode !== 'nav') startActiveLoader('fetch');
+					if (!isNoLoader) {
+						lastClickAt = Date.now();
+					}
 				}, { capture: true });
+
+				// Only start the blocking overlay for genuine non-AJAX native form submits (never trap validation errors or sendBeacon forms)
+				document.addEventListener('submit', (e) => {
+					if (e.defaultPrevented) return;
+					const form = e.target;
+					if (!(form instanceof Element)) return;
+					const isNoLoader = form.hasAttribute('data-no-loader') || Boolean(form.closest('[data-no-loader]'));
+					if (isNoLoader || form._ajaxBound) return;
+					if (mode !== 'nav') startActiveLoader('fetch');
+				});
 
 				const origFetch = window.fetch.bind(window);
 				window.fetch = async function(input, init) {
@@ -620,7 +656,8 @@ if (isAdminPage) {
 						lastClickAt > 0 &&
 						Date.now() - lastClickAt < 700 &&
 						isMutation &&
-						!IGNORED_BG_URL.test(urlStr);
+						!IGNORED_BG_URL.test(urlStr) &&
+						!isSilentRequest(input, init);
 					if (!isUserTriggered) return origFetch(input, init);
 
 					activeFetches += 1;

@@ -223,29 +223,51 @@
   (function initWhatsAppLeadInterceptor() {
     const STORAGE_KEY = 'tesca_wa_user';
 
-    const modal = document.getElementById('wa-lead-modal') as HTMLElement | null;
-    const card = document.getElementById('wa-modal-card') as HTMLElement | null;
-    const closeBtn = document.getElementById('wa-modal-close-btn');
-    const form = document.getElementById('wa-lead-form') as HTMLFormElement | null;
-    const nameInput = document.getElementById('wa-lead-name') as HTMLInputElement | null;
-    const phoneInput = document.getElementById('wa-lead-phone') as HTMLInputElement | null;
-    const countryCodeSelect = document.getElementById('wa-country-code') as HTMLSelectElement | null;
-    const targetCountrySelect = document.getElementById('wa-target-country') as HTMLSelectElement | null;
-    const visaTypeSelect = document.getElementById('wa-visa-type') as HTMLSelectElement | null;
-    const errorBox = document.getElementById('wa-modal-error');
-    const errorText = document.getElementById('wa-modal-error-text');
-    const targetHrefInput = document.getElementById('wa-target-href') as HTMLInputElement | null;
-    const docTitleInput = document.getElementById('wa-doc-title') as HTMLInputElement | null;
-    const docSlugInput = document.getElementById('wa-doc-slug') as HTMLInputElement | null;
-    const ctaLocInput = document.getElementById('wa-cta-loc') as HTMLInputElement | null;
-    const guideBadge = document.getElementById('wa-modal-guide-badge');
-    const guideText = document.getElementById('wa-modal-guide-text');
-    const submitBtn = document.getElementById('wa-submit-btn') as HTMLButtonElement | null;
-    const btnText = document.getElementById('wa-btn-text');
-    const btnSpinner = document.getElementById('wa-btn-spinner');
+    function getEls() {
+      return {
+        modal: document.getElementById('wa-lead-modal') as HTMLElement | null,
+        card: document.getElementById('wa-modal-card') as HTMLElement | null,
+        closeBtn: document.getElementById('wa-modal-close-btn') as HTMLButtonElement | null,
+        form: document.getElementById('wa-lead-form') as HTMLFormElement | null,
+        nameInput: document.getElementById('wa-lead-name') as HTMLInputElement | null,
+        phoneInput: document.getElementById('wa-lead-phone') as HTMLInputElement | null,
+        countryCodeSelect: document.getElementById('wa-country-code') as HTMLSelectElement | null,
+        targetCountrySelect: document.getElementById('wa-target-country') as HTMLSelectElement | null,
+        visaTypeSelect: document.getElementById('wa-visa-type') as HTMLSelectElement | null,
+        errorBox: document.getElementById('wa-modal-error') as HTMLElement | null,
+        errorText: document.getElementById('wa-modal-error-text') as HTMLElement | null,
+        targetHrefInput: document.getElementById('wa-target-href') as HTMLInputElement | null,
+        docTitleInput: document.getElementById('wa-doc-title') as HTMLInputElement | null,
+        docSlugInput: document.getElementById('wa-doc-slug') as HTMLInputElement | null,
+        ctaLocInput: document.getElementById('wa-cta-loc') as HTMLInputElement | null,
+        guideBadge: document.getElementById('wa-modal-guide-badge') as HTMLElement | null,
+        guideText: document.getElementById('wa-modal-guide-text') as HTMLElement | null,
+        submitBtn: document.getElementById('wa-submit-btn') as HTMLButtonElement | null,
+        btnText: document.getElementById('wa-btn-text') as HTMLElement | null,
+        btnSpinner: document.getElementById('wa-btn-spinner') as HTMLElement | null,
+      };
+    }
 
-    if (!modal || !card || !form) return;
-    (form as any)._ajaxBound = true;
+    function markFormBound() {
+      const { form } = getEls();
+      if (form) (form as any)._ajaxBound = true;
+    }
+
+    // Safely open WhatsApp in a new tab without noopener's always-null double-navigation bug
+    function openWhatsAppUrl(url: string) {
+      let win: Window | null = null;
+      try {
+        win = window.open(url, '_blank');
+      } catch {
+        win = null;
+      }
+      if (win) {
+        try { win.opener = null; } catch {}
+        return;
+      }
+      // Fallback only when the browser actually blocked the popup
+      window.location.href = url;
+    }
 
     // Helper: get saved user from localStorage
     function getSavedUser() {
@@ -260,21 +282,31 @@
       return null;
     }
 
-    // Helper: open modal
-    function openModal(href: string, docTitle: string, docSlug: string, ctaLoc: string) {
-      if (!modal || !card) return;
-      if (targetHrefInput) targetHrefInput.value = href;
-      if (docTitleInput) docTitleInput.value = docTitle || '';
-      if (docSlugInput) docSlugInput.value = docSlug || '';
-      if (ctaLocInput) ctaLocInput.value = ctaLoc || 'website';
+    function resetSubmitButton() {
+      const { submitBtn, btnText, btnSpinner } = getEls();
+      if (submitBtn) submitBtn.disabled = false;
+      if (btnText) btnText.textContent = 'Continue to WhatsApp →';
+      if (btnSpinner) btnSpinner.classList.add('hidden');
+    }
 
-      if (docTitle && guideBadge && guideText) {
-        guideText.textContent = docTitle.replace(/^(Guide:\s*|Document:\s*)/i, '');
-        guideBadge.classList.remove('hidden');
-        guideBadge.classList.add('flex');
-      } else if (guideBadge) {
-        guideBadge.classList.add('hidden');
-        guideBadge.classList.remove('flex');
+    // Helper: open modal (returns false if modal markup is unavailable so caller can fall back)
+    function openModal(href: string, docTitle: string, docSlug: string, ctaLoc: string): boolean {
+      const els = getEls();
+      if (!els.modal || !els.card || !els.form) return false;
+      (els.form as any)._ajaxBound = true;
+
+      if (els.targetHrefInput) els.targetHrefInput.value = href;
+      if (els.docTitleInput) els.docTitleInput.value = docTitle || '';
+      if (els.docSlugInput) els.docSlugInput.value = docSlug || '';
+      if (els.ctaLocInput) els.ctaLocInput.value = ctaLoc || 'website';
+
+      if (docTitle && els.guideBadge && els.guideText) {
+        els.guideText.textContent = docTitle.replace(/^(Guide:\s*|Document:\s*)/i, '');
+        els.guideBadge.classList.remove('hidden');
+        els.guideBadge.classList.add('flex');
+      } else if (els.guideBadge) {
+        els.guideBadge.classList.add('hidden');
+        els.guideBadge.classList.remove('flex');
       }
 
       // Auto-detect Country & Visa Type from page context, guide title, or slug
@@ -283,79 +315,68 @@
       const slugLower = (docSlug || '').toLowerCase();
       const combined = `${path} ${titleLower} ${slugLower}`;
 
-      if (targetCountrySelect) {
-        if (combined.includes('canada') || combined.includes('nova-scotia')) targetCountrySelect.value = 'Canada';
-        else if (combined.includes('uk') || combined.includes('united-kingdom') || combined.includes('chevening') || combined.includes('london')) targetCountrySelect.value = 'United Kingdom';
-        else if (combined.includes('usa') || combined.includes('america') || combined.includes('united-states')) targetCountrySelect.value = 'USA';
-        else if (combined.includes('australia')) targetCountrySelect.value = 'Australia';
-        else if (combined.includes('germany')) targetCountrySelect.value = 'Germany';
-        else if (combined.includes('new-zealand')) targetCountrySelect.value = 'New Zealand';
-        else if (combined.includes('dubai') || combined.includes('mibd') || combined.includes('uae')) targetCountrySelect.value = 'Dubai / UAE';
-        else if (combined.includes('ireland')) targetCountrySelect.value = 'Ireland';
-        else if (combined.includes('schengen') || combined.includes('europe') || combined.includes('france') || combined.includes('switzerland')) targetCountrySelect.value = 'Europe';
+      if (els.targetCountrySelect) {
+        if (combined.includes('canada') || combined.includes('nova-scotia')) els.targetCountrySelect.value = 'Canada';
+        else if (combined.includes('uk') || combined.includes('united-kingdom') || combined.includes('chevening') || combined.includes('london')) els.targetCountrySelect.value = 'United Kingdom';
+        else if (combined.includes('usa') || combined.includes('america') || combined.includes('united-states')) els.targetCountrySelect.value = 'USA';
+        else if (combined.includes('australia')) els.targetCountrySelect.value = 'Australia';
+        else if (combined.includes('germany')) els.targetCountrySelect.value = 'Germany';
+        else if (combined.includes('new-zealand')) els.targetCountrySelect.value = 'New Zealand';
+        else if (combined.includes('dubai') || combined.includes('mibd') || combined.includes('uae')) els.targetCountrySelect.value = 'Dubai / UAE';
+        else if (combined.includes('ireland')) els.targetCountrySelect.value = 'Ireland';
+        else if (combined.includes('schengen') || combined.includes('europe') || combined.includes('france') || combined.includes('switzerland')) els.targetCountrySelect.value = 'Europe';
       }
 
-      if (visaTypeSelect) {
+      if (els.visaTypeSelect) {
         if (combined.includes('care-home') || combined.includes('pr') || combined.includes('express-entry') || combined.includes('work-permit') || combined.includes('opportunity-card')) {
-          visaTypeSelect.value = 'Work Permit / PR';
+          els.visaTypeSelect.value = 'Work Permit / PR';
         } else if (combined.includes('visitor') || combined.includes('tourist')) {
-          visaTypeSelect.value = 'Tourist / Visitor Visa';
+          els.visaTypeSelect.value = 'Tourist / Visitor Visa';
         } else if (combined.includes('ielts') || combined.includes('pte') || combined.includes('testprep')) {
-          visaTypeSelect.value = 'IELTS / PTE Coaching';
+          els.visaTypeSelect.value = 'IELTS / PTE Coaching';
         } else if (combined.includes('dependent')) {
-          visaTypeSelect.value = 'Dependent Visa';
+          els.visaTypeSelect.value = 'Dependent Visa';
         } else if (combined.includes('refusal')) {
-          visaTypeSelect.value = 'Visa Refusal Help';
+          els.visaTypeSelect.value = 'Visa Refusal Help';
         } else if (combined.includes('study-abroad') || combined.includes('student') || combined.includes('scholarship') || combined.includes('admission') || combined.includes('universit')) {
-          visaTypeSelect.value = 'Student Visa';
+          els.visaTypeSelect.value = 'Student Visa';
         }
       }
 
-      if (errorBox) errorBox.classList.add('hidden');
+      if (els.errorBox) els.errorBox.classList.add('hidden');
+      resetSubmitButton();
 
       (window as any).__tescaPopupManager?.setActive('whatsapp', { manual: true });
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      els.modal.classList.remove('hidden');
+      els.modal.classList.add('flex');
       document.body.style.overflow = 'hidden';
 
       // Smooth transition in
       requestAnimationFrame(() => {
-        card.classList.remove('scale-95', 'opacity-0');
-        card.classList.add('scale-100', 'opacity-100');
-        nameInput?.focus();
+        els.card?.classList.remove('scale-95', 'opacity-0');
+        els.card?.classList.add('scale-100', 'opacity-100');
+        els.nameInput?.focus();
       });
+      return true;
     }
 
     // Helper: close modal
     function closeModal() {
+      const { modal, card } = getEls();
+      (window as any).__tescaPopupManager?.clearActive('whatsapp');
+      document.body.style.overflow = '';
       if (!modal || !card) return;
       card.classList.remove('scale-100', 'opacity-100');
       card.classList.add('scale-95', 'opacity-0');
-      (window as any).__tescaPopupManager?.clearActive('whatsapp');
       setTimeout(() => {
-        modal.classList.remove('flex');
-        modal.classList.add('hidden');
-        document.body.style.overflow = '';
+        const live = getEls();
+        live.modal?.classList.remove('flex');
+        live.modal?.classList.add('hidden');
       }, 200);
     }
 
-    window.addEventListener('tesca-popup-force-close', (e: Event) => {
-      const detail = (e as CustomEvent)?.detail;
-      if (detail && detail.closing === 'whatsapp') closeModal();
-    });
-
-    closeBtn?.addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-        closeModal();
-      }
-    });
-
-    // Send lead to /api/contact (Only with valid verified contact data)
-    async function sendLeadToDatabase(data: {
+    // Send lead to /api/contact (fire-and-forget, never blocks popup or shows global loader)
+    function sendLeadToDatabase(data: {
       name: string;
       phone: string;
       source: string;
@@ -386,26 +407,67 @@
       try {
         if (navigator.sendBeacon) {
           const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-          navigator.sendBeacon('/api/contact', blob);
-        } else {
-          fetch('/api/contact', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            keepalive: true
-          }).catch(() => {});
+          const queued = navigator.sendBeacon('/api/contact', blob);
+          if (queued) return;
         }
+        fetch('/api/contact', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Tesca-Silent': '1'
+          },
+          body: JSON.stringify(payload),
+          keepalive: true
+        }).catch(() => {});
       } catch (err) {
         console.warn('[WhatsApp Lead Send Error]:', err);
       }
     }
 
-    // Global interceptor for all WhatsApp links to enforce mobile number collection
+    // Mark current page's form as AJAX-bound
+    markFormBound();
+
+    // Prevent attaching duplicate global document/window listeners across Astro navigations
+    if ((window as any).__tescaWaInterceptorInit) return;
+    (window as any).__tescaWaInterceptorInit = true;
+
+    document.addEventListener('astro:page-load', markFormBound);
+    document.addEventListener('astro:before-swap', () => {
+      if ((window as any).__tescaPopupManager?.getActive?.() === 'whatsapp') {
+        (window as any).__tescaPopupManager.clearActive('whatsapp');
+        document.body.style.overflow = '';
+      }
+    });
+
+    window.addEventListener('tesca-popup-force-close', (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail && detail.closing === 'whatsapp') closeModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const { modal } = getEls();
+      if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    // Global delegated click handler for WhatsApp links + modal close/backdrop
     document.addEventListener('click', (e) => {
       const rawTarget = e.target;
       if (!rawTarget) return;
       const target = (rawTarget instanceof Element) ? rawTarget : (rawTarget && (rawTarget as any).parentElement);
       if (!target || typeof target.closest !== 'function') return;
+
+      // Close modal via X button or backdrop click
+      const { modal } = getEls();
+      if (modal && !modal.classList.contains('hidden')) {
+        if (target.closest('#wa-modal-close-btn') || rawTarget === modal) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeModal();
+          return;
+        }
+      }
 
       const link = target.closest('a');
       if (!link) return;
@@ -429,16 +491,12 @@
       const defaultSource = isHomepage ? 'Website Direct WhatsApp (Homepage)' : `Website WhatsApp (${window.location.pathname})`;
       const sourceLabel = docTitle ? `WhatsApp Guide: ${docTitle} (${ctaLoc})` : defaultSource;
 
-      // Track the click event for analytics only (never create a database lead without phone)
-      if ((window as any).trackClickEvent) {
-        (window as any).trackClickEvent('whatsapp', href);
-      }
-
       // Check if user already provided their verified details before on this device
       const savedUser = getSavedUser();
 
       if (savedUser) {
-        // Returning verified user - log the visit with their real verified number and open WhatsApp directly
+        // Returning verified user - log the visit silently and let native <a> open WhatsApp
+        // (Layout's bubble click listener handles whatsapp_click analytics once.)
         sendLeadToDatabase({
           name: savedUser.name,
           phone: savedUser.phone || savedUser.fullPhone,
@@ -450,56 +508,62 @@
           page_url: window.location.href,
           message: `Returning verified user initiated WhatsApp inquiry for: ${docTitle || window.location.pathname}`
         });
-
-        // Continue normal click navigation (opens WhatsApp)
         return;
       }
 
-      // New visitor: intercept and open modal to capture verified name & mobile number first
-      e.preventDefault();
-      e.stopPropagation();
-      openModal(href, docTitle, docSlug, ctaLoc);
+      // New visitor: open modal only if present in live DOM; otherwise let WhatsApp link open directly
+      const opened = openModal(href, docTitle, docSlug, ctaLoc);
+      if (opened) {
+        if ((window as any).trackClickEvent) {
+          (window as any).trackClickEvent('whatsapp', href);
+        }
+        e.preventDefault();
+        e.stopPropagation();
+      }
     }, true);
 
-    // Form submission handler
-    form.addEventListener('submit', async (e) => {
+    // Delegated form submission handler (survives Astro ClientRouter DOM swaps)
+    document.addEventListener('submit', (e) => {
+      const targetForm = e.target;
+      if (!(targetForm instanceof HTMLFormElement) || targetForm.id !== 'wa-lead-form') return;
       e.preventDefault();
 
-      const name = (nameInput?.value || '').trim();
-      const rawPhone = (phoneInput?.value || '').trim().replace(/[^0-9]/g, '');
-      const code = countryCodeSelect?.value || '+91';
-      const targetCountry = targetCountrySelect?.value || 'Canada';
-      const visaType = visaTypeSelect?.value || 'Student Visa';
-      const targetHref = targetHrefInput?.value || 'https://wa.me/919824152731';
-      const docTitle = docTitleInput?.value || '';
-      const docSlug = docSlugInput?.value || '';
-      const ctaLoc = ctaLocInput?.value || 'modal';
+      const els = getEls();
+      const name = (els.nameInput?.value || '').trim();
+      const rawPhone = (els.phoneInput?.value || '').trim().replace(/[^0-9]/g, '');
+      const code = els.countryCodeSelect?.value || '+91';
+      const targetCountry = els.targetCountrySelect?.value || 'Canada';
+      const visaType = els.visaTypeSelect?.value || 'Student Visa';
+      const targetHref = els.targetHrefInput?.value || 'https://wa.me/919824152731';
+      const docTitle = els.docTitleInput?.value || '';
+      const docSlug = els.docSlugInput?.value || '';
+      const ctaLoc = els.ctaLocInput?.value || 'modal';
 
       // Validation
       if (name.length < 2) {
-        if (errorBox && errorText) {
-          errorText.textContent = 'Please enter your real full name (at least 2 letters).';
-          errorBox.classList.remove('hidden');
+        if (els.errorBox && els.errorText) {
+          els.errorText.textContent = 'Please enter your real full name (at least 2 letters).';
+          els.errorBox.classList.remove('hidden');
         }
-        nameInput?.focus();
+        els.nameInput?.focus();
         return;
       }
 
       if (rawPhone.length < 7 || rawPhone.length > 15) {
-        if (errorBox && errorText) {
-          errorText.textContent = 'Please enter a valid mobile number (min 7 digits).';
-          errorBox.classList.remove('hidden');
+        if (els.errorBox && els.errorText) {
+          els.errorText.textContent = 'Please enter a valid mobile number (min 7 digits).';
+          els.errorBox.classList.remove('hidden');
         }
-        phoneInput?.focus();
+        els.phoneInput?.focus();
         return;
       }
 
       const fullPhone = `${code} ${rawPhone}`;
 
       // Loading UI
-      if (submitBtn) submitBtn.disabled = true;
-      if (btnText) btnText.textContent = 'Connecting to WhatsApp...';
-      if (btnSpinner) btnSpinner.classList.remove('hidden');
+      if (els.submitBtn) els.submitBtn.disabled = true;
+      if (els.btnText) els.btnText.textContent = 'Connecting to WhatsApp...';
+      if (els.btnSpinner) els.btnSpinner.classList.remove('hidden');
 
       // Save user to localStorage
       try {
@@ -513,12 +577,12 @@
         }));
       } catch (err) {}
 
-      // Log lead to database
+      // Log lead to database silently (fire-and-forget so window.open keeps user gesture!)
       const isHomepage = window.location.pathname === '/' || window.location.pathname === '';
       const defaultSource = isHomepage ? 'Website Direct WhatsApp (Homepage)' : `Website WhatsApp (${window.location.pathname}) [${ctaLoc}]`;
       const sourceLabel = docTitle ? `WhatsApp Guide: ${docTitle} (${ctaLoc})` : defaultSource;
 
-      await sendLeadToDatabase({
+      sendLeadToDatabase({
         name,
         phone: fullPhone,
         source: sourceLabel,
@@ -541,7 +605,7 @@
             doc_slug: docSlug || undefined
           });
         }
-      } catch (e) {}
+      } catch (err) {}
 
       // Build personalized WhatsApp URL
       let finalWaUrl = targetHref;
@@ -559,23 +623,15 @@
         urlObj.searchParams.set('text', personalizedMessage);
         finalWaUrl = urlObj.toString();
       } catch (err) {
-        // Fallback simple concatenation
         finalWaUrl = `https://wa.me/919824152731?text=${encodeURIComponent(`Hello TESCA, my name is ${name}. I am interested in ${targetCountry} (${visaType}).`)}`;
       }
 
+      // Open WhatsApp synchronously inside the submit gesture so popup blockers allow it
+      openWhatsAppUrl(finalWaUrl);
+
       // Close modal and reset loading state
       closeModal();
-      setTimeout(() => {
-        if (submitBtn) submitBtn.disabled = false;
-        if (btnText) btnText.textContent = 'Continue to WhatsApp →';
-        if (btnSpinner) btnSpinner.classList.add('hidden');
-      }, 300);
-
-      // Open WhatsApp in new tab (with direct location fallback if popup blocker intercepts)
-      var win = window.open(finalWaUrl, '_blank', 'noopener,noreferrer');
-      if (!win || win.closed || typeof win.closed === 'undefined') {
-        window.location.href = finalWaUrl;
-      }
+      setTimeout(resetSubmitButton, 300);
     });
   })();
 </script>

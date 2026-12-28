@@ -318,7 +318,10 @@ const SVG = {
             } else {
               fetch('/api/contact', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Tesca-Silent': '1'
+                },
                 body: JSON.stringify(payload),
                 keepalive: true
               }).catch(() => {});
@@ -344,17 +347,25 @@ const SVG = {
             const waText = encodeURIComponent(`Hi TESCA, I am ${name}. I calculated my Germany Opportunity Card (Chancenkarte) score as ${currentScore}/14 points on your website and qualify. Please share the official document checklist and ANABIN degree verification process.`);
             const waUrl = `https://wa.me/919824152731?text=${waText}`;
 
-            setTimeout(() => {
-              window.open(waUrl, '_blank', 'noopener,noreferrer');
-              submitLeadBtn.disabled = false;
-              submitLeadBtn.textContent = "Checklist Sent ✓ Open WhatsApp Again";
-            }, 600);
+            const waWin = window.open(waUrl, '_blank');
+            if (waWin) {
+              try { waWin.opener = null; } catch {}
+            } else {
+              window.location.href = waUrl;
+            }
+            submitLeadBtn.disabled = false;
+            submitLeadBtn.textContent = "Checklist Sent ✓ Open WhatsApp Again";
 
           } catch (e) {
             submitLeadBtn.disabled = false;
             submitLeadBtn.textContent = "📲 Send My Checklist to WhatsApp";
             const waUrl = `https://wa.me/919824152731?text=Hi%20TESCA,%20I%20am%20${encodeURIComponent(name)}%20and%20scored%20${currentScore}/14%20points%20for%20the%20Germany%20Opportunity%20Card.`;
-            window.open(waUrl, '_blank', 'noopener,noreferrer');
+            const waWin = window.open(waUrl, '_blank');
+            if (waWin) {
+              try { waWin.opener = null; } catch {}
+            } else {
+              window.location.href = waUrl;
+            }
           }
         });
       }

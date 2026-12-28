@@ -160,6 +160,188 @@ export function buildHashtagsForBlog(post) {
 
 const LINKEDIN_MAX_CHARS = 2900;
 
+const SIMPLE_WORD_REPLACEMENTS = [
+  [/\bseasoned liquid funds\b/gi, "ready bank balance money"],
+  [/\b28-day bank statement seasoning\b/gi, "28-day bank statement rule"],
+  [/\bbank statement seasoning\b/gi, "bank statement rule"],
+  [/\bannual living funds\b/gi, "yearly living money"],
+  [/\bBlocked Account \(Sperrkonto\)/gi, "a blocked account (Sperrkonto)"],
+  [/\bdepending on current threshold\b/gi, "based on the latest rule"],
+  [/\bliquid sponsor funds\b/gi, "ready bank balance money"],
+  [/\bliquid sponsor financial documents\b/gi, "bank balance papers"],
+  [/\bliquid living-cost proof\b/gi, "ready money proof for living costs"],
+  [/\bliquid funds\b/gi, "ready money in your bank"],
+  [/\bmaintenance funds\b/gi, "living cost money"],
+  [/\bliving-cost proof\b/gi, "proof of living money"],
+  [/\bliving-expense proof\b/gi, "proof of living money"],
+  [/\bliving-capacity proof\b/gi, "proof of living money"],
+  [/\bfinancial capacity proofs?\b/gi, "money proof papers"],
+  [/\bfinancial sufficiency\b/gi, "having enough money"],
+  [/\bfinancial seasoning\b/gi, "keeping money in the bank for the needed days"],
+  [/\bseasoned bank statement\b/gi, "bank statement with money kept for enough days"],
+  [/\bseasoned savings\b/gi, "savings kept in the bank for enough days"],
+  [/\bsanctioned education loan letter\b/gi, "approved education loan letter"],
+  [/\bProvincial Attestation Letters?\s*\(PAL\)/gi, "province approval letter (PAL)"],
+  [/\bProvincial Attestation Letters?\b/gi, "province approval letter (PAL)"],
+  [/\bConfirmation of Acceptance for Studies\s*\(CAS\)/gi, "college study letter (CAS)"],
+  [/\bConfirmation of Acceptance for Studies\b/gi, "college study letter (CAS)"],
+  [/\bConfirmation of Enrolment\s*\(CoE\)/gi, "college admission letter (CoE)"],
+  [/\bConfirmation of Enrolment\b/gi, "college admission letter (CoE)"],
+  [/\b(?:a\s+|an\s+)?(?:recognized\s+)?Designated Learning Institutions?\s*\(DLI\)/gi, "an approved college (DLI)"],
+  [/\b(?:recognized\s+)?Designated Learning Institutions?\b/gi, "approved college (DLI)"],
+  [/\bOverseas Student Health Cover\s*\(OSHC\)/gi, "student health insurance (OSHC)"],
+  [/\bLetter of Acceptance\s*\(LOA\)/gi, "college offer letter (LOA)"],
+  [/\bPost-Graduation Work Permit\s*\(PGWP\)/gi, "after-study work permit (PGWP)"],
+  [/\bGraduate Route\s*\(PSW\)/gi, "Graduate Route work visa"],
+  [/\bunconditional offer\b/gi, "final offer letter"],
+  [/\btuition balance\b/gi, "remaining college fees"],
+  [/\btuition payment receipt\b/gi, "college fee payment receipt"],
+  [/\btuition payment\b/gi, "college fee payment"],
+  [/\btuition fees?\b/gi, "college fees"],
+  [/\bconsecutive days\b/gi, "days in a row"],
+  [/\bprior to\b/gi, "before"],
+  [/\bregulatory and admission shifts\b/gi, "rule and admission changes"],
+  [/\bdecision-ready file\b/gi, "complete file"],
+  [/\btransition cut-off dates\b/gi, "last dates before new rules start"],
+  [/\bnon-refundable deposits?\b/gi, "fees you cannot get back"],
+  [/\bnew visa lodgements?\b/gi, "new visa applications"],
+  [/\bvisa lodgements?\b/gi, "visa applications"],
+  [/\blodgements?\b/gi, "applications"],
+  [/\bacademic rationale\b/gi, "reason for choosing the course"],
+  [/\beconomic circumstances\b/gi, "family income and savings"],
+  [/\bverifiable evidence\b/gi, "real proof"],
+  [/\bgenuine study intent\b/gi, "real plan to study"],
+  [/\bcareer progression\b/gi, "career growth"],
+  [/\bcareer outcomes\b/gi, "job options"],
+  [/\bEnglish proficiency\b/gi, "English score"],
+  [/\bproficiency\b/gi, "skill"],
+  [/\bper fortnight\b/gi, "every 2 weeks"],
+  [/\bpost-study work rights\b/gi, "work options after study"],
+  [/\bpost-study pathway\b/gi, "stay and work option after study"],
+  [/\bpost-graduation\b/gi, "after study"],
+  [/\bpost-study\b/gi, "after study"],
+  [/\btransitioning to\b/gi, "moving to"],
+  [/\bwhere eligible\b/gi, "if allowed"],
+  [/\beligible graduates\b/gi, "students who finish their course"],
+  [/\beligible applicants\b/gi, "students who can apply"],
+  [/\beligible DLI programs\b/gi, "approved college programs"],
+  [/\beligible\b/gi, "qualified"],
+  [/\bprogram requirements\b/gi, "course rules"],
+  [/\brecognized\b/gi, "approved"],
+  [/\baccredited\b/gi, "approved"],
+  [/\bsanctioned\b/gi, "approved"],
+  [/\bto benchmark\b/gi, "to check"],
+  [/\bbenchmarks?\b/gi, "rules"],
+  [/\bprerequisites?\b/gi, "needed steps"],
+  [/\bdocumentation\b/gi, "documents"],
+  [/\bscrutiny\b/gi, "strict checking"],
+  [/\bscoring bottlenecks?\b/gi, "scoring mistakes"],
+  [/\bbottlenecks?\b/gi, "problems"],
+  [/\blexical range\b/gi, "word choice"],
+  [/\bcoherence\b/gi, "clear flow"],
+  [/\bapostilled\b/gi, "officially stamped"],
+  [/\blegalized translations\b/gi, "verified translations"],
+  [/\bresidence permit\b/gi, "stay permit"],
+  [/\bconsular interview\b/gi, "visa interview"],
+  [/\bembassy checklist notes\b/gi, "embassy checklist"],
+  [/\bstatement of purpose\b/gi, "SOP letter"],
+  [/\bsuits candidates comfortable with\b/gi, "is better for students who like"],
+  [/\bsuits students who prefer\b/gi, "is better for students who like"],
+  [/\bcomputer-evaluated\b/gi, "computer-checked"],
+  [/\bcandidates\b/gi, "students"],
+  [/\bcomprehensive\b/gi, "full"],
+  [/\bmandatory\b/gi, "required"],
+  [/\bcommencing?\b/gi, "starting"],
+  [/\bcommence\b/gi, "start"],
+  [/\butilizing\b/gi, "using"],
+  [/\butilize\b/gi, "use"],
+  [/\bdemonstrate\b/gi, "show"],
+  [/\bapproximately\b/gi, "about"],
+  [/\bapprox\.\s*/gi, "about "],
+  [/\bsufficient\b/gi, "enough"],
+  [/\bregarding\b/gi, "about"],
+  [/\bassistance\b/gi, "help"],
+  [/\bobtain\b/gi, "get"],
+  [/\bacquire\b/gi, "get"],
+  [/\bverify\b/gi, "check"],
+  [/\bessential\b/gi, "important"],
+  [/\bcrucial\b/gi, "important"],
+  [/\bdramatically\b/gi, "a lot"],
+  [/\bsignificantly\b/gi, "much"],
+  [/\bconsequently\b/gi, "so"],
+  [/\btherefore\b/gi, "so"],
+  [/\bfurthermore\b/gi, "also"],
+  [/\bmoreover\b/gi, "also"],
+  [/\badditionally\b/gi, "also"],
+  [/\bhowever\b/gi, "but"],
+  [/\bnevertheless\b/gi, "but"],
+  [/\bnumerous\b/gi, "many"],
+  [/\bimmediately\b/gi, "right away"],
+  [/\btypically\b/gi, "usually"],
+  [/\blegitimate\b/gi, "real"],
+  [/\bjustification\b/gi, "clear reason"],
+  [/\btransparency\b/gi, "trust"],
+  [/\btransparent\b/gi, "clear"],
+  [/\bthreshold\b/gi, "minimum amount"],
+  [/\bduration\b/gi, "length"],
+  [/\bvacations\b/gi, "holidays"],
+  [/\bindividuals\b/gi, "people"],
+  [/\bapplicants\b/gi, "students"],
+  [/\bapplicant\b/gi, "student"],
+  [/\bunexplained\b/gi, "sudden"],
+  [/\bremittance\b/gi, "money transfer"],
+  [/\bupfront\b/gi, "from the start"],
+  [/\bconcisely\b/gi, "clearly"],
+  [/\bsubsequent\b/gi, "next"],
+  [/\brequirements?\b/gi, "rules"],
+  [/\s*—\s*/g, ", "],
+  [/\bfrom a an approved\b/gi, "from an approved"],
+  [/\bapproved approved\b/gi, "approved"],
+  [/\(([A-Z]{2,5})\)\s*\(\1\)/g, "($1)"],
+  [/\b(\w+)\s+\1\b/gi, "$1"],
+];
+
+function lowerFirstPreservingAcronym(text) {
+  const s = String(text || "").trim();
+  if (!s) return "";
+  // Preserve acronyms like IELTS, PTE, GIC, CAS, PAL, USA, UK, SOP, DS-160, CAD, etc.
+  if (/^[A-Z]{2,}/.test(s) || /^[a-z][A-Z]/.test(s) || /^(IELTS|PTE|TOEFL|GIC|CAS|PAL|LOA|CoE|DLI|OSHC|PGWP|APS|SOP|UKVI|IRCC|UK|USA|UAE|CAD|NZD)\b/.test(s)) {
+    return s;
+  }
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}
+
+function simplifyEnglish(text) {
+  let out = String(text || "");
+  for (const [pattern, replacement] of SIMPLE_WORD_REPLACEMENTS) {
+    out = out.replace(pattern, replacement);
+  }
+  return out
+    .replace(/\benglish\b/g, "English")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([.,!?;:])/g, "$1")
+    .trim();
+}
+
+function ensureSentence(text) {
+  const clean = simplifyEnglish(text).replace(/[;:,]+$/, "").trim();
+  if (!clean) return "";
+  const capped = clean.charAt(0).toUpperCase() + clean.slice(1);
+  return /[.!?]$/.test(capped) ? capped : `${capped}.`;
+}
+
+function joinNaturalList(items, limit = 3) {
+  const clean = items
+    .map((item) => simplifyEnglish(item).replace(/^[A-Za-z0-9 &()/-]+:\s*/, "").replace(/\.+$/, "").trim())
+    .filter((s) => s.length >= 10)
+    .slice(0, limit);
+  if (clean.length === 0) return "";
+  const cased = clean.map((s) => lowerFirstPreservingAcronym(s));
+  if (cased.length === 1) return cased[0];
+  if (cased.length === 2) return `${cased[0]} and ${cased[1]}`;
+  return `${cased.slice(0, -1).join(", ")}, and ${cased[cased.length - 1]}`;
+}
+
 function decodeHtmlEntities(str) {
   return String(str || "")
     .replace(/&amp;/g, "&")
@@ -313,171 +495,147 @@ function truncateCleanly(text, maxLen) {
   return `${slice.slice(0, cut > 0 ? cut : maxLen - 3).trimEnd()}...`;
 }
 
-function formatChecklist(items, style = "bullet", limit = 5) {
-  const numIcons = ["1.", "2.", "3.", "4.", "5.", "6."];
-  return items.slice(0, limit).map((item, idx) => {
-    const cleaned = item.replace(/\.+$/, "").trim();
-    if (style === "numbered") return `${numIcons[idx] || `${idx + 1}.`} ${cleaned}`;
-    if (style === "check") return `✅ ${cleaned}`;
-    if (style === "arrow") return `→ ${cleaned}`;
-    return `• ${cleaned}`;
-  }).join("\n");
+function formatParagraphFromPoints(points, fallbackText = "") {
+  const cleanPoints = points
+    .map((p) => simplifyEnglish(p).replace(/\.+$/, "").trim())
+    .filter((p) => p.length >= 12);
+  if (cleanPoints.length === 0) return ensureSentence(fallbackText);
+
+  const sentencePieces = [];
+  for (const raw of cleanPoints.slice(0, 3)) {
+    const labelMatch = raw.match(/^([^:]{2,35}):\s+(.+)$/);
+    if (labelMatch) {
+      const label = labelMatch[1].trim().toLowerCase().replace(/\benglish\b/g, "English");
+      const body = lowerFirstPreservingAcronym(labelMatch[2].trim().replace(/\.+$/, ""));
+      if (/work|job|stay/i.test(label)) {
+        sentencePieces.push(`For work rules, students are allowed ${body}.`);
+      } else {
+        sentencePieces.push(`For ${label}, you need ${body}.`);
+      }
+    } else {
+      sentencePieces.push(ensureSentence(raw));
+    }
+  }
+  return sentencePieces.join(" ");
+}
+
+function buildSimpleParagraphPost(post, digest, seed) {
+  const rawTitle = String(post.title || "").trim();
+  const title = simplifyEnglish(rawTitle).replace(/\s*[-–|]\s*Key Takeaways for Indian Students$/i, "").trim();
+  const tagLabel = String(post.tag || "Study Abroad").trim();
+  const isPrepPost = /\b(ielts|pte|toefl|study prep|spoken english)\b/i.test(`${tagLabel} ${rawTitle}`);
+  const isRefusalPost = /\b(refus|reject|214\(b\))\b/i.test(`${tagLabel} ${rawTitle}`);
+  const isFinancePost = /\b(fund|bank|loan|fee|cost|gic|blocked|sperrkonto|28-day)\b/i.test(`${tagLabel} ${rawTitle}`);
+
+  const leadSource = digest.paragraphs[0] && digest.paragraphs[0] !== post.description
+    ? digest.paragraphs[0]
+    : (post.description || "");
+  const cleanLead = simplifyEnglish(leadSource)
+    .replace(/\bAt TESCA Visa Consultancy\b[\s\S]*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // Paragraph 1: Clear, simple intro explaining what this topic is about and why it matters
+  const introOpeners = isPrepPost
+    ? [
+        `If you are preparing for ${title}, here is a simple way to understand it.`,
+        `Many students feel stressed about ${title}, but the main idea is actually very simple.`,
+        `Planning your English test soon? Let us break down ${title} in plain words.`,
+      ]
+    : [
+        `Thinking about studying abroad? Here is a simple update about ${title}.`,
+        `Many students and parents ask us about ${title}, so here is the easy explanation.`,
+        `If you are planning your next intake, this simple guide on ${title} will help you stay ready.`,
+      ];
+
+  const introLine = introOpeners[seed % introOpeners.length];
+  const para1Parts = [introLine];
+  if (cleanLead) {
+    const leadSentences = cleanLead.match(/[^.!?]+[.!?]?/g) || [cleanLead];
+    const picked = leadSentences.slice(0, 2).map((s) => ensureSentence(s)).filter(Boolean).join(" ");
+    if (picked && picked.toLowerCase() !== introLine.toLowerCase()) {
+      para1Parts.push(picked);
+    }
+  }
+  const para1 = para1Parts.join(" ");
+
+  // Paragraph 2: The main rules / key facts written in smooth, easy sentences (no bullet walls)
+  const bulletSections = digest.sections.filter((s) => s.bullets.length > 0);
+  const coreSection = bulletSections.find((s) => /requirement|benchmark|core|what changed|financial|work/i.test(s.heading)) || bulletSections[0] || null;
+  const checklistSection = bulletSections.find((s) => s !== coreSection && /checklist|document/i.test(s.heading)) || bulletSections[1] || null;
+
+  const coreBullets = coreSection ? coreSection.bullets : digest.allBullets.slice(0, 3);
+  const usedKeys = new Set(coreBullets.map((b) => b.toLowerCase()));
+  const extraBullets = (checklistSection ? checklistSection.bullets : digest.allBullets)
+    .filter((b) => !usedKeys.has(b.toLowerCase()))
+    .slice(0, 3);
+
+  const para2Sentences = [];
+  if (coreBullets.length > 0) {
+    para2Sentences.push(formatParagraphFromPoints(coreBullets));
+  } else if (digest.paragraphs[1]) {
+    para2Sentences.push(ensureSentence(digest.paragraphs[1]));
+  }
+  if (para2Sentences.join(" ").length < 180 && digest.faqs[0]?.a) {
+    para2Sentences.push(ensureSentence(digest.faqs[0].a));
+  }
+  const para2 = para2Sentences.filter(Boolean).join(" ");
+
+  // Paragraph 3: Helpful, practical next steps in friendly everyday English
+  const para3Parts = [];
+  if (extraBullets.length > 0) {
+    const docsList = joinNaturalList(extraBullets, 3);
+    if (docsList) {
+      para3Parts.push(`Before you apply, keep these ready: ${docsList}.`);
+    }
+  } else if (digest.faqs[0]?.q && digest.faqs[0]?.a) {
+    const qSimple = ensureSentence(digest.faqs[0].q);
+    const aSimple = ensureSentence(digest.faqs[0].a);
+    if (!para2.includes(aSimple)) {
+      para3Parts.push(`${qSimple} ${aSimple}`);
+    }
+  }
+
+  if (isPrepPost) {
+    para3Parts.push("Practice a little every day, work on your weak section first, and give full mock tests so you reach your target score on your first try.");
+  } else if (isRefusalPost) {
+    para3Parts.push("Do not rush to apply again with the same papers. Check the exact refusal reason first, fix the weak points, and send a stronger file.");
+  } else if (isFinancePost) {
+    para3Parts.push("Plan your bank papers early and avoid sudden large cash deposits before you apply, because clean and simple money proof always helps your visa.");
+  } else {
+    para3Parts.push("Starting 4 to 6 months early gives you enough time to keep your papers clean, avoid small mistakes, and apply with confidence.");
+  }
+
+  const para3 = para3Parts.join(" ");
+
+  return [para1, para2, para3].filter((p) => p && p.trim().length > 0);
 }
 
 export function buildLinkedInCommentary(post, siteUrl = DEFAULT_SITE_URL) {
   const baseUrl = siteUrl.replace(/\/+$/, "");
   const articleUrl = `${baseUrl}/blog/${post.slug}`;
-  const title = String(post.title || "").trim();
-  const desc = String(post.description || "").trim();
-  const tagLabel = String(post.tag || "Study Abroad").trim();
   const hashtags = buildHashtagsForBlog(post).join(" ");
-
   const digest = extractBlogDigest(post);
-  const seed = hashString(`${post.slug || ""}:${title}:${post.id || ""}`);
-  const formatIndex = seed % 6;
+  const seed = hashString(`${post.slug || ""}:${post.title || ""}:${post.id || ""}`);
+
+  const paragraphs = buildSimpleParagraphPost(post, digest, seed);
 
   const ctaOptions = [
-    `Read the full breakdown & checklist here:\n${articleUrl}`,
-    `Full step-by-step guide + FAQs:\n${articleUrl}`,
-    `Bookmark the complete article for your prep:\n${articleUrl}`,
-    `Check the full guide & key takeaways:\n${articleUrl}`,
-    `Explore the complete guide on our blog:\n${articleUrl}`,
+    `Read the full guide in simple steps here:\n${articleUrl}`,
+    `See the complete checklist and easy answers here:\n${articleUrl}`,
+    `Read the full article on our website:\n${articleUrl}`,
   ];
-  const isPrepPost = /\b(ielts|pte|toefl|study prep|spoken english)\b/i.test(`${tagLabel} ${title}`);
-  const engagementPrompts = isPrepPost
-    ? [
-        "Which module feels most challenging right now — Listening, Reading, Writing, or Speaking?",
-        "Are you targeting IELTS Academic or PTE for your upcoming intake?",
-        "Save this post if you are preparing for your English proficiency test this month.",
-        "What target band or score do you need for your shortlisted universities?",
-      ]
-    : [
-        "Which intake are you planning for — Fall or Spring?",
-        "Have questions about eligibility or financial docs? Drop them in the comments.",
-        "Share this with someone preparing their overseas application this month.",
-        "What part of the visa or admission process feels most confusing right now?",
-        "Save this post if you are shortlisting universities or preparing documents.",
-      ];
-
   const cta = ctaOptions[(seed >>> 3) % ctaOptions.length];
-  const promptLine = engagementPrompts[(seed >>> 6) % engagementPrompts.length];
 
-  const leadBody =
-    digest.paragraphs[0] && digest.paragraphs[0] !== desc
-      ? digest.paragraphs[0]
-      : desc;
-  const secondaryPara = digest.paragraphs[1] || "";
-
-  const bulletSections = digest.sections.filter((s) => s.bullets.length > 0);
-  const primarySection = bulletSections[0] || null;
-  const secondarySection = bulletSections[1] || null;
-
-  const topPoints = primarySection ? primarySection.bullets : digest.allBullets.slice(0, 4);
-  const usedSet = new Set(topPoints.map((b) => b.toLowerCase()));
-  const rawExtra = secondarySection
-    ? secondarySection.bullets
-    : digest.allBullets.filter((b) => !usedSet.has(b.toLowerCase()));
-  const extraPoints = rawExtra.filter((b) => !usedSet.has(b.toLowerCase()));
-
-  const topFaq = digest.faqs[0] || null;
-  const blocks = [];
-
-  if (formatIndex === 0) {
-    // Deep-Dive Breakdown
-    blocks.push(title);
-    if (leadBody) blocks.push(leadBody);
-    if (topPoints.length > 0) {
-      const heading = primarySection?.heading || "Key points every applicant should check:";
-      blocks.push(`${heading}\n${formatChecklist(topPoints, "bullet", 4)}`);
-    }
-    if (extraPoints.length > 0) {
-      const heading2 = secondarySection?.heading || "Before you submit your file:";
-      blocks.push(`${heading2}\n${formatChecklist(extraPoints, "check", 4)}`);
-    } else if (secondaryPara) {
-      blocks.push(secondaryPara);
-    }
-  } else if (formatIndex === 1) {
-    // Reality Check / Mistake Prevention
-    blocks.push(`Most applicants focus only on getting an offer letter — and overlook the details that actually decide visa speed and approval.\n\n${title}`);
-    if (leadBody) blocks.push(leadBody);
-    if (topPoints.length > 0) {
-      blocks.push(`What to verify early:\n${formatChecklist(topPoints, "check", 5)}`);
-    }
-    if (topFaq) {
-      blocks.push(`Quick FAQ — ${topFaq.q}\n${topFaq.a}`);
-    } else if (secondaryPara) {
-      blocks.push(secondaryPara);
-    }
-  } else if (formatIndex === 2) {
-    // Numbered Playbook
-    const opener = isPrepPost
-      ? "Preparing for IELTS, PTE, or Spoken English soon? Save this breakdown 📌"
-      : "Planning ahead for upcoming intakes? Save this breakdown 📌";
-    blocks.push(`${opener}\n\n${title}`);
-    if (leadBody) blocks.push(leadBody);
-    const listPool = digest.allBullets.length > 0 ? digest.allBullets : topPoints;
-    if (listPool.length > 0) {
-      blocks.push(`Key takeaways from our latest guide:\n${formatChecklist(listPool, "numbered", 5)}`);
-    }
-    if (extraPoints.length > 0 && listPool !== extraPoints) {
-      blocks.push(`Checklist essentials:\n${formatChecklist(extraPoints, "arrow", 3)}`);
-    }
-  } else if (formatIndex === 3) {
-    // Policy & Benchmark Executive Brief
-    blocks.push(`[${tagLabel}] ${title}`);
-    if (leadBody) blocks.push(leadBody);
-    const benchmarkSection = digest.sections.find((s) => /requirement|benchmark|core/i.test(s.heading)) || secondarySection || primarySection;
-    if (benchmarkSection && benchmarkSection.bullets.length > 0) {
-      blocks.push(`${benchmarkSection.heading}:\n${formatChecklist(benchmarkSection.bullets, "arrow", 4)}`);
-    }
-    const checklistSection = digest.sections.find((s) => /checklist|document/i.test(s.heading));
-    if (checklistSection && checklistSection !== benchmarkSection && checklistSection.bullets.length > 0) {
-      blocks.push(`${checklistSection.heading}:\n${formatChecklist(checklistSection.bullets, "bullet", 4)}`);
-    } else if (topFaq) {
-      blocks.push(`Common question: ${topFaq.q}\n→ ${topFaq.a}`);
-    }
-  } else if (formatIndex === 4) {
-    // Q&A Spotlight
-    if (topFaq) {
-      blocks.push(`"${topFaq.q}"\n\nWe get asked this regularly by students and parents preparing for upcoming intakes.\n\nShort answer: ${topFaq.a}`);
-      blocks.push(`Here is the broader picture from our new guide — ${title}:`);
-    } else {
-      blocks.push(`${title}\n\nHere is what Indian applicants need to know right now:`);
-      if (leadBody) blocks.push(leadBody);
-    }
-    if (digest.allBullets.length > 0) {
-      blocks.push(`Important highlights:\n${formatChecklist(digest.allBullets, "bullet", 5)}`);
-    }
-    if (secondaryPara && topFaq && !secondaryPara.endsWith(":")) {
-      blocks.push(secondaryPara);
-    }
-  } else {
-    // Counselling Desk Field Note
-    blocks.push(`From our counselling desk in Surat — a key update for students and families planning abroad:\n\n${title}`);
-    if (leadBody) blocks.push(leadBody);
-    if (topPoints.length > 0) {
-      blocks.push(`Practical checklist:\n${formatChecklist(topPoints, "check", 4)}`);
-    }
-    if (extraPoints.length > 0) {
-      blocks.push(`Key benchmarks to keep in mind:\n${formatChecklist(extraPoints, "bullet", 3)}`);
-    } else if (topFaq) {
-      blocks.push(`${topFaq.q}\n${topFaq.a}`);
-    }
-  }
-
-  blocks.push(promptLine);
-  blocks.push(cta);
-  blocks.push(hashtags);
-
+  const blocks = [...paragraphs, cta, hashtags];
   const combined = blocks.filter(Boolean).join("\n\n");
   if (combined.length <= LINKEDIN_MAX_CHARS) {
     return combined;
   }
 
-  // Preserve CTA + hashtags if trimming long body
-  const footer = `\n\n${promptLine}\n\n${cta}\n\n${hashtags}`;
-  const maxBodyLen = Math.max(400, LINKEDIN_MAX_CHARS - footer.length);
-  const bodyOnly = blocks.slice(0, -3).filter(Boolean).join("\n\n");
+  const footer = `\n\n${cta}\n\n${hashtags}`;
+  const maxBodyLen = Math.max(500, LINKEDIN_MAX_CHARS - footer.length);
+  const bodyOnly = paragraphs.filter(Boolean).join("\n\n");
   return `${truncateCleanly(bodyOnly, maxBodyLen)}${footer}`;
 }
 
@@ -491,21 +649,13 @@ export async function buildLinkedInCommentaryWithAI({ post, siteUrl = DEFAULT_SI
   const digest = extractBlogDigest(post);
 
   const bodyContextParts = [
-    post.description ? `Summary: ${post.description}` : "",
-    digest.paragraphs.length > 0 ? `Key Paragraphs:\n${digest.paragraphs.slice(0, 3).join("\n")}` : "",
-    digest.allBullets.length > 0 ? `Key Points & Checklist:\n- ${digest.allBullets.slice(0, 8).join("\n- ")}` : "",
-    digest.faqs.length > 0 ? `FAQs:\n${digest.faqs.slice(0, 2).map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n")}` : "",
+    post.description ? `Summary: ${simplifyEnglish(post.description)}` : "",
+    digest.paragraphs.length > 0 ? `Main Details:\n${digest.paragraphs.slice(0, 3).map((p) => simplifyEnglish(p)).join("\n")}` : "",
+    digest.allBullets.length > 0 ? `Key Points:\n- ${digest.allBullets.slice(0, 6).map((b) => simplifyEnglish(b)).join("\n- ")}` : "",
+    digest.faqs.length > 0 ? `Common Questions:\n${digest.faqs.slice(0, 2).map((f) => `Q: ${simplifyEnglish(f.q)}\nA: ${simplifyEnglish(f.a)}`).join("\n")}` : "",
   ].filter(Boolean);
 
   if (bodyContextParts.length === 0) return fallback;
-
-  const angles = [
-    "Start with a crisp reality check or common mistake applicants make, then share concrete takeaways from the article.",
-    "Start with a strong question students/parents ask, answer it clearly, and list 4 practical action steps.",
-    "Write like an experienced study-abroad advisor sharing field insights and key benchmarks (numbers, rules, timelines) from the guide.",
-    "Structure as a skimmable mini-playbook with a bold opening hook, 4-5 concise bullet points, and a thoughtful discussion question.",
-  ];
-  const chosenAngle = angles[hashString(post.slug || post.title || "") % angles.length];
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
@@ -520,25 +670,34 @@ export async function buildLinkedInCommentaryWithAI({ post, siteUrl = DEFAULT_SI
       signal: controller.signal,
       body: JSON.stringify({
         model: "llama-3.3-70b-versatile",
-        temperature: 0.8,
-        max_tokens: 450,
+        temperature: 0.6,
+        max_tokens: 400,
         messages: [
           {
             role: "system",
-            content: `You write high-engagement LinkedIn posts for TESCA Visa Consultancy (Surat, India) based on their full blog articles.
+            content: `You write friendly, easy-to-read LinkedIn posts for TESCA Visa Consultancy (Surat, India) based on their blog articles.
 
-Rules:
-- Length: 180 to 260 words (substantial, informative, easy to scan on LinkedIn — NOT a 2-line stub).
-- Angle for this post: ${chosenAngle}
-- Use short paragraphs (1-2 lines) and clean bullet points (• or ✅ or 1. 2. 3.) with concrete facts/rules from the blog.
-- CRITICAL: LinkedIn does NOT render Markdown. NEVER use **bold**, ## headings, or [text](url). Output clean plain text only.
-- Avoid repetitive AI clichés ("In today's fast-paced world", "game changer", "delve", "unlock your future", "look no further", em-dashes).
-- End with one natural engagement question, then the article URL (${articleUrl}) on its own line, then the hashtags (${hashtags}).
+Strict style rules:
+- Write 2 to 3 clean, medium-length paragraphs (about 130 to 190 words total before the link). Not too short, and do not stretch it long or make it boring.
+- Use the SIMPLEST everyday English possible (Grade 6-7 reading level). A normal student or parent should understand every single sentence on the first read.
+- NEVER use hard or formal words like "regulatory", "proficiency", "benchmarks", "utilization", "rationale", "scrutiny", "seasoned liquid funds", "consecutive", "lodgement", "eligibility criteria", "subsequent", "commence", "demonstrate", "verifiable", "apostilled", or "transition". Replace them with simple words like "rules", "English level", "money kept in your bank", "days in a row", "apply", "start", "show", "proof", "stamped".
+- If you mention a short form like CAS, GIC, PAL, CoE, or APS, add 2-3 simple words explaining it right away (example: "GIC (living cost deposit)").
+- Do NOT use bullet lists. Keep it as 2 to 3 smooth, helpful paragraphs with real facts and numbers from the blog:
+  Paragraph 1: What this topic or update is about and why it matters to students.
+  Paragraph 2: The important rules, amounts, scores, or steps explained simply.
+  Paragraph 3: A practical, helpful tip on what students should do next.
+- CRITICAL: LinkedIn does NOT support Markdown. NEVER use **bold**, ## headings, [text](url), or em-dashes (—). Output plain text only.
+- Avoid robotic AI lines ("In today's fast-paced world", "game changer", "delve", "unlock your future", "look no further").
+- After the 2-3 paragraphs, put the article link on its own line:
+Read the full guide in simple steps here:
+${articleUrl}
+Then add these hashtags on the last line:
+${hashtags}
 - Output ONLY the final LinkedIn post text.`,
           },
           {
             role: "user",
-            content: `Title: ${post.title}\nCategory: ${post.tag || "Study Abroad"}\n\n${bodyContextParts.join("\n\n").slice(0, 3200)}`,
+            content: `Title: ${simplifyEnglish(post.title)}\nCategory: ${post.tag || "Study Abroad"}\n\n${bodyContextParts.join("\n\n").slice(0, 3000)}`,
           },
         ],
       }),
@@ -549,10 +708,10 @@ Rules:
     const data = await res.json();
     let text = String(data?.choices?.[0]?.message?.content || "").trim();
     text = text.replace(/\*\*(.*?)\*\*/g, "$1").replace(/^["']+|["']+$/g, "").trim();
-    if (!text || text.length < 350) return fallback;
+    if (!text || text.length < 400) return fallback;
 
     if (!text.includes(articleUrl)) {
-      text = `${text}\n\nRead the full guide:\n${articleUrl}`;
+      text = `${text}\n\nRead the full guide in simple steps here:\n${articleUrl}`;
     }
     if (!/#[A-Za-z0-9]+/.test(text)) {
       text = `${text}\n\n${hashtags}`;
