@@ -1,7 +1,7 @@
 ---
 // LatestVisaCelebrationPopup.astro
-// Automatically displays the latest uploaded Visa Success photo from `success_stories`
-// on the home screen with firework/cracker bursts & confetti (zero external libraries).
+// Frameless, large homepage celebration popup displaying the latest Visa photo
+// from `success_stories` with the animated `public/images/confetti.svg` overlay.
 ---
 
 <div
@@ -9,75 +9,60 @@
   role="dialog"
   aria-modal="true"
   aria-labelledby="visa-celebration-title"
-  class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-md transition-opacity duration-300 opacity-0 overflow-y-auto"
+  class="hidden fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-sm transition-opacity duration-300 opacity-0 overflow-y-auto"
 >
-  <!-- Full-viewport Firework & Confetti Canvas (pointer-events-none so clicks pass cleanly) -->
-  <canvas
-    id="visa-fireworks-canvas"
-    aria-hidden="true"
-    class="fixed inset-0 w-full h-full pointer-events-none z-[10001]"
-  ></canvas>
+  <h2 id="visa-celebration-title" class="sr-only">Latest Visa Approval Celebration</h2>
 
-  <!-- Celebration Modal Card -->
+  <!-- Animated Confetti SVG Overlay (loaded only when popup opens; respects reduced motion) -->
+  <img
+    id="visa-confetti-layer"
+    src=""
+    alt=""
+    aria-hidden="true"
+    class="fixed inset-0 w-full h-full object-cover pointer-events-none z-[10001] opacity-100 transition-opacity duration-700"
+  />
+
+  <!-- Frameless Large Poster Wrapper -->
   <div
     id="visa-celebration-card"
-    class="relative z-[10002] w-full max-w-[430px] sm:max-w-[460px] rounded-[1.75rem] bg-gradient-to-b from-slate-900 via-[#0c2740] to-slate-950 border border-amber-400/35 shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden transform scale-95 opacity-0 transition-all duration-300 ease-out my-auto"
+    class="relative z-[10002] w-full max-w-[94vw] sm:max-w-[660px] lg:max-w-[740px] flex flex-col items-center gap-3 transform scale-95 opacity-0 transition-all duration-300 ease-out my-auto"
   >
-    <!-- Top festive accent bar -->
-    <div class="h-1.5 w-full bg-gradient-to-r from-[#00A896] via-[#FFD166] to-[#F08A00]"></div>
-
-    <!-- Close Button (min 44x44 touch target) -->
+    <!-- Close Button (floating on poster top-right, min 44x44px touch target) -->
     <button
       type="button"
       id="visa-celebration-close"
       aria-label="Close visa celebration popup"
-      class="absolute top-3 right-3 z-20 w-11 h-11 rounded-full bg-slate-950/80 hover:bg-slate-900 text-white border border-white/25 flex items-center justify-center cursor-pointer transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-lg"
+      class="absolute -top-2 -right-2 sm:top-2.5 sm:right-2.5 z-20 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-950 text-white border border-white/40 flex items-center justify-center cursor-pointer transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-amber-300 shadow-xl"
     >
       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     </button>
 
-    <!-- Header -->
-    <div class="px-5 pt-5 pb-3 text-center space-y-2 pr-14 pl-14">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-300 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.12em]">
-        <span aria-hidden="true">🎉</span> Latest Visa Approved
-      </span>
-      <h2
-        id="visa-celebration-title"
-        class="text-lg sm:text-xl font-extrabold font-display text-white leading-snug tracking-tight"
-      >
-        Congratulations!
-      </h2>
-      <p id="visa-celebration-meta" class="text-xs sm:text-sm font-semibold text-amber-200/95 hidden"></p>
-    </div>
+    <!-- Full-Size Clean Visa Poster (NO outer dark box or duplicate text) -->
+    <a
+      href="/gallery"
+      class="block w-full rounded-2xl overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.6)] focus:outline-none focus:ring-2 focus:ring-amber-300"
+      title="View full visa success gallery"
+    >
+      <img
+        id="visa-celebration-img"
+        src=""
+        alt="Latest TESCA Visa Approval"
+        class="w-full h-auto max-h-[82vh] object-contain mx-auto block"
+        decoding="async"
+      />
+    </a>
 
-    <!-- Visa Photo Frame (aspect-aware, never crops important stamp/face details) -->
-    <div class="px-4 sm:px-5 pb-4">
+    <!-- Minimal Floating Action Buttons -->
+    <div class="flex items-center justify-center gap-3 w-full max-w-[380px]">
       <a
         href="/gallery"
-        class="block rounded-2xl overflow-hidden bg-slate-950/90 border border-white/15 shadow-inner group focus:outline-none focus:ring-2 focus:ring-amber-300"
-        title="View full visa success gallery"
-      >
-        <img
-          id="visa-celebration-img"
-          src=""
-          alt="Latest TESCA Visa Approval"
-          class="w-full h-auto max-h-[52vh] object-contain mx-auto block transition-transform duration-300 group-hover:scale-[1.015]"
-          decoding="async"
-        />
-      </a>
-    </div>
-
-    <!-- Action Bar -->
-    <div class="px-4 sm:px-5 pb-5 flex items-center gap-2.5">
-      <a
-        href="/gallery"
-        class="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-amber-300"
+        class="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-full bg-slate-900/85 hover:bg-slate-900 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-bold shadow-lg transition-all hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-amber-300"
       >
         View Gallery
       </a>
       <a
         href="/inquiry"
-        class="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#F08A00] to-amber-500 hover:from-[#d97706] hover:to-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] focus:outline-none focus:ring-2 focus:ring-amber-200"
+        class="flex-1 min-h-[44px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#F08A00] to-amber-500 hover:from-[#d97706] hover:to-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-lg shadow-amber-500/30 transition-all hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-amber-200"
       >
         Start Your Visa
       </a>
@@ -95,13 +80,9 @@
   }
 
   let openTimer: ReturnType<typeof setTimeout> | null = null;
-  let burstTimers: ReturnType<typeof setTimeout>[] = [];
-  let rafId: number | null = null;
-  let resizeHandler: (() => void) | null = null;
+  let fadeTimer: ReturnType<typeof setTimeout> | null = null;
   let keyHandler: ((e: KeyboardEvent) => void) | null = null;
   let cleanupDone = false;
-
-  const COLORS = ["#FFD166", "#F08A00", "#00B4A6", "#EF476F", "#38BDF8", "#FFFFFF", "#FDE047"];
 
   function isSafeImgUrl(url: string): boolean {
     if (!url) return false;
@@ -133,153 +114,14 @@
       clearTimeout(openTimer);
       openTimer = null;
     }
-    burstTimers.forEach((t) => clearTimeout(t));
-    burstTimers = [];
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-    if (resizeHandler) {
-      window.removeEventListener("resize", resizeHandler);
-      resizeHandler = null;
+    if (fadeTimer) {
+      clearTimeout(fadeTimer);
+      fadeTimer = null;
     }
     if (keyHandler) {
       window.removeEventListener("keydown", keyHandler);
       keyHandler = null;
     }
-  }
-
-  function startFireworks(canvas: HTMLCanvasElement) {
-    const prefersReduced =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-    resizeHandler = resize;
-    window.addEventListener("resize", resize);
-
-    interface Particle {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      alpha: number;
-      decay: number;
-      size: number;
-      color: string;
-      kind: "spark" | "confetti";
-      rot: number;
-      vrot: number;
-      gravity: number;
-    }
-
-    const particles: Particle[] = [];
-    const maxEndTime = Date.now() + 6500;
-
-    const spawnBurst = (cx: number, cy: number, sparkCount = 46, confettiCount = 26) => {
-      // Radial cracker sparks
-      for (let i = 0; i < sparkCount; i++) {
-        const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.2;
-        const speed = 2.6 + Math.random() * 5.2;
-        particles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.8,
-          alpha: 1,
-          decay: 0.013 + Math.random() * 0.014,
-          size: 2.2 + Math.random() * 2.4,
-          color: COLORS[Math.floor(Math.random() * COLORS.length)],
-          kind: "spark",
-          rot: 0,
-          vrot: 0,
-          gravity: 0.075,
-        });
-      }
-      // Celebratory confetti ribbons
-      for (let j = 0; j < confettiCount; j++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 1.8 + Math.random() * 4.5;
-        particles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 2.4,
-          alpha: 1,
-          decay: 0.007 + Math.random() * 0.008,
-          size: 5 + Math.random() * 5,
-          color: COLORS[Math.floor(Math.random() * COLORS.length)],
-          kind: "confetti",
-          rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.25,
-          gravity: 0.095,
-        });
-      }
-    };
-
-    const w = () => canvas.width;
-    const h = () => canvas.height;
-
-    // Immediate opening volley across left, center-top, right
-    spawnBurst(w() * 0.22, h() * 0.28, 42, 22);
-    burstTimers.push(setTimeout(() => spawnBurst(w() * 0.78, h() * 0.26, 42, 22), 260));
-    burstTimers.push(setTimeout(() => spawnBurst(w() * 0.5, h() * 0.18, 52, 28), 520));
-    // Encore cracker bursts
-    burstTimers.push(setTimeout(() => spawnBurst(w() * 0.3, h() * 0.42, 38, 18), 1400));
-    burstTimers.push(setTimeout(() => spawnBurst(w() * 0.72, h() * 0.38, 38, 18), 1850));
-    burstTimers.push(setTimeout(() => spawnBurst(w() * 0.5, h() * 0.24, 44, 24), 2550));
-
-    const tick = () => {
-      if (cleanupDone) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += p.gravity;
-        p.vx *= 0.985;
-        p.alpha -= p.decay;
-        p.rot += p.vrot;
-
-        if (p.alpha <= 0.02 || p.y > canvas.height + 30) {
-          particles.splice(i, 1);
-          continue;
-        }
-
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.alpha);
-        ctx.fillStyle = p.color;
-
-        if (p.kind === "spark") {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.52);
-        }
-        ctx.restore();
-      }
-
-      if (particles.length > 0 || Date.now() < maxEndTime) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        rafId = null;
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
   }
 
   function initVisaCelebration() {
@@ -294,13 +136,16 @@
     const closeBtn = document.getElementById("visa-celebration-close");
     const imgEl = document.getElementById("visa-celebration-img") as HTMLImageElement | null;
     const titleEl = document.getElementById("visa-celebration-title");
-    const metaEl = document.getElementById("visa-celebration-meta");
-    const canvas = document.getElementById("visa-fireworks-canvas") as HTMLCanvasElement | null;
+    const confettiEl = document.getElementById("visa-confetti-layer") as HTMLImageElement | null;
 
-    if (!overlay || !card || !imgEl || !canvas) return;
+    if (!overlay || !card || !imgEl) return;
 
     const urlParams = new URLSearchParams(window.location.search);
     const isTestMode = urlParams.get("test-visa-popup") === "true";
+
+    const prefersReduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const closePopup = (seenKey: string) => {
       cleanupDone = true;
@@ -313,13 +158,14 @@
       card.classList.add("scale-95", "opacity-0");
       document.body.style.overflow = "";
 
+      if (confettiEl) {
+        confettiEl.src = "";
+      }
+
       const pm = (window as any).__tescaPopupManager;
       if (pm && typeof pm.clearActive === "function") {
         pm.clearActive("visa-celebration");
       }
-
-      const ctx = canvas.getContext("2d");
-      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       setTimeout(() => {
         overlay.classList.add("hidden");
@@ -334,28 +180,18 @@
         const seenKey = "tesca_visa_popup_seen_" + String(visa.id);
         if (!isTestMode && safeSessionGet(seenKey) === "1") return;
 
-        // Preload image cleanly before revealing modal so crackers sync with the visual
         const loader = new Image();
         loader.onload = () => {
           if (cleanupDone) return;
           imgEl.src = visa.photo;
           imgEl.alt = visa.name
-            ? "Visa approval celebration for " + visa.name
+            ? "Visa approval poster for " + visa.name + (visa.country ? " (" + visa.country + ")" : "")
             : "Latest TESCA Visa Approval";
 
           if (titleEl) {
             titleEl.textContent = visa.name
-              ? "Congratulations, " + visa.name + "!"
-              : "Another Visa Approved!";
-          }
-          if (metaEl) {
-            if (visa.country) {
-              metaEl.textContent = "✈️ " + visa.country + " • Visa Success";
-              metaEl.classList.remove("hidden");
-            } else {
-              metaEl.textContent = "";
-              metaEl.classList.add("hidden");
-            }
+              ? "Visa Approval Celebration for " + visa.name
+              : "Latest Visa Approval Celebration";
           }
 
           openTimer = setTimeout(() => {
@@ -363,6 +199,20 @@
             const pm = (window as any).__tescaPopupManager;
             if (pm && typeof pm.setActive === "function") {
               pm.setActive("visa-celebration", { isAuto: true, isTestMode });
+            }
+
+            // Trigger animated Confetti.svg burst when popup opens (cached via CDN)
+            if (confettiEl && !prefersReduced) {
+              confettiEl.classList.remove("opacity-0");
+              confettiEl.classList.add("opacity-100");
+              confettiEl.src = "/images/confetti.svg";
+              // Gently fade out confetti after one 5s cycle so the poster stays crisp
+              fadeTimer = setTimeout(() => {
+                if (confettiEl && !cleanupDone) {
+                  confettiEl.classList.remove("opacity-100");
+                  confettiEl.classList.add("opacity-0");
+                }
+              }, 5200);
             }
 
             overlay.classList.remove("hidden");
@@ -373,10 +223,9 @@
               overlay.classList.add("opacity-100");
               card.classList.remove("scale-95", "opacity-0");
               card.classList.add("scale-100", "opacity-100");
-              startFireworks(canvas);
               if (closeBtn) closeBtn.focus();
             });
-          }, isTestMode ? 300 : 1100);
+          }, isTestMode ? 250 : 1000);
         };
         loader.src = visa.photo;
 
@@ -384,7 +233,7 @@
           closeBtn.onclick = () => closePopup(seenKey);
         }
         overlay.onclick = (e) => {
-          if (e.target === overlay) closePopup(seenKey);
+          if (e.target === overlay || e.target === card) closePopup(seenKey);
         };
         keyHandler = (e: KeyboardEvent) => {
           if (e.key === "Escape" && !overlay.classList.contains("hidden")) {
