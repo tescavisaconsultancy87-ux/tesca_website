@@ -43,3 +43,6 @@ graph.html
 
 # temporary files
 tmp/
+
+# private partner & brochure kit (never push to GitHub)
+partner-kit/
