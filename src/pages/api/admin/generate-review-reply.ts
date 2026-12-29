@@ -105,13 +105,13 @@ STRICTLY FORBIDDEN:
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-120b",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
         ],
-        temperature: 0.9,
-        max_tokens: 220,
+        temperature: 0.85,
+        max_tokens: 600,
       }),
     });
 

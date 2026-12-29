@@ -30,7 +30,7 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
             Google Review Owner Replies
           </h1>
           <p class="text-slate-500 text-xs mt-1">
-            Paste any raw Google review to auto-fill name &amp; topic, generate a unique reply, and auto-copy it — or click 1-click Random Reply for star-only reviews.
+            Manual reply helper (copy-paste only — does not auto-post). See the automation status guide below before replying manually.
           </p>
         </div>
 
@@ -44,6 +44,81 @@ const csrfToken = ensureCsrfToken(Astro.cookies, isSecure);
           <span aria-hidden="true">↗</span>
         </a>
       </div>
+
+      <!-- Automation vs Manual Guide for Admins -->
+      <section
+        aria-label="How Google Review Replies Work"
+        class="bg-white rounded-3xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-4"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+              How Review Replies Work (Auto vs. Manual)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Quick guide so team members never double-reply to the same Google review.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a
+              href="https://eu1.make.com/4180377/scenarios/9477593/edit"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold transition-colors min-h-[38px]"
+            >
+              <span>Make.com Auto-Reply (All 3)</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="https://console.groq.com/settings/project/limits"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold transition-colors min-h-[38px]"
+            >
+              <span>Groq Model Limits</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-4 space-y-1.5">
+            <p class="font-extrabold text-emerald-900 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              Auto-Replied by Make.com
+            </p>
+            <p class="text-emerald-900/80 leading-relaxed">
+              One unified scenario checks <strong>all 3 branches</strong> every <strong>6 hours</strong>. New <strong>4★ &amp; 5★</strong> reviews (last 48h) get an automatic reply via Groq (<code>openai/gpt-oss-120b</code>). <strong>No manual action needed.</strong>
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-4 space-y-1.5">
+            <p class="font-extrabold text-amber-900 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+              When to Use This Page
+            </p>
+            <p class="text-amber-900/80 leading-relaxed">
+              Use this manual generator for: <strong>1★–3★ reviews</strong> (emailed to <code>tescavisaconsultancy87@gmail.com</code> with the branch name) or <strong>older unreplied reviews</strong> (&gt;48 hours old).
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-1.5">
+            <p class="font-extrabold text-slate-900 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+              Branch Coverage Status
+            </p>
+            <ul class="text-slate-600 leading-relaxed space-y-0.5">
+              <li>✅ <strong>Simada Naka / Sarthana:</strong> Unified Scenario</li>
+              <li>✅ <strong>Mota Varachha:</strong> Unified Scenario</li>
+              <li>✅ <strong>Hirabaug (Varachha Rd):</strong> Unified Scenario</li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="text-[11px] font-medium text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+          <strong>Admin note:</strong> Both Make.com and this page use Groq model <code>openai/gpt-oss-120b</code>. If Make.com logs a <code>403 permissions_error</code> (or this page repeats template wording), allow <code>openai/gpt-oss-120b</code> inside Groq Console → Project Limits.
+        </p>
+      </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section class="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-5">
