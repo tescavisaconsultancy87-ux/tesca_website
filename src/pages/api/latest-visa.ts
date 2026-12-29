@@ -24,25 +24,23 @@ export const GET: APIRoute = async () => {
       .is("deleted_at", null)
       .not("photo", "is", null)
       .order("id", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(6);
 
     if (error) {
       throw error;
     }
 
-    const payload =
-      data && isSafePhotoUrl(data.photo)
-        ? {
-            id: data.id,
-            name: String(data.name || "").trim().slice(0, 80),
-            photo: data.photo.trim(),
-            type: String(data.type || "Visa Success").trim().slice(0, 60),
-            country: data.country ? String(data.country).trim().slice(0, 60) : null,
-          }
-        : null;
+    const items = (data || [])
+      .filter((row) => row && isSafePhotoUrl(row.photo))
+      .map((row) => ({
+        id: row.id,
+        name: String(row.name || "").trim().slice(0, 80),
+        photo: row.photo.trim(),
+        type: String(row.type || "Visa Success").trim().slice(0, 60),
+        country: row.country ? String(row.country).trim().slice(0, 60) : null,
+      }));
 
-    return new Response(JSON.stringify(payload), {
+    return new Response(JSON.stringify(items), {
       status: 200,
       headers: {
         "Content-Type": "application/json",
@@ -50,7 +48,7 @@ export const GET: APIRoute = async () => {
       },
     });
   } catch (err: any) {
-    console.error("Failed to fetch latest visa story:", err);
+    console.error("Failed to fetch latest visa stories:", err);
     return genericApiError();
   }
 };
