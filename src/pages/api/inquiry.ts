@@ -119,6 +119,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .single();
       if (!res.error) {
         insertedData = res.data;
+      } else {
+        console.error('[inquiry] Website DB insert failed:', res.error);
       }
     } catch (dbErr) {
       console.warn('[Website DB Insert Notice]:', dbErr);

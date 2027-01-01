@@ -306,55 +306,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return jsonResponse({ error: ALREADY_REGISTERED_MESSAGE }, 409);
     }
 
-    // Check for very recent duplicate submissions (kept as dead-safe no-op marker avoided)
-    const phoneDigits = cleanPhone.replace(/\D/g, '');
-    const last10Digits = phoneDigits.length >= 10 ? phoneDigits.slice(-10) : phoneDigits;
-
-    const { data: recentLeads, error: checkError } = await supabase
-      .from('leads')
-      .select('id, status, phone, email, details, created_at')
-      .eq('lead_type', 'counsellor')
-      .neq('status', 'completed')
-      .order('created_at', { ascending: false })
-      .limit(0);
-
-    if (checkError) {
-      console.error("[counsellor] Error checking for existing active leads:", checkError);
-    } else if (recentLeads && recentLeads.length > 0) {
-      const latest = recentLeads[0];
-      const matchPhone = latest.phone && cleanPhone && latest.phone.replace(/\D/g, '').slice(-10) === last10Digits;
-      const matchEmail = cleanEmail && latest.email && latest.email.toLowerCase() === cleanEmail.toLowerCase();
-      const isWithinWindow = (Date.now() - new Date(latest.created_at || Date.now()).getTime()) < 60000;
-
-      if ((matchPhone || matchEmail) && isWithinWindow) {
-        let bookingToken = "";
-        try {
-          const det = typeof latest.details === 'string' ? JSON.parse(latest.details) : (latest.details || {});
-          bookingToken = det.bookingToken || "";
-        } catch (e) {}
-
-        if (!bookingToken) {
-          bookingToken = createBookingToken();
-          const bookingTokenHash = await sha256Hex(bookingToken);
-          const updatedDetails = JSON.stringify({
-            ...(typeof latest.details === 'string' ? JSON.parse(latest.details || '{}') : latest.details || {}),
-            bookingTokenHash
-          });
-          await supabase.from('leads').update({ details: updatedDetails }).eq('id', latest.id);
-        }
-
-        return new Response(JSON.stringify({ 
-          success: true,
-          leadId: latest.id,
-          bookingToken,
-          message: "An active session already exists for this profile."
-        }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" }
-        });
-      }
-    }
-
+    // Duplicate active counsellor leads are already blocked by findActiveLeadByContact() above.
     const fullName = `${cleanFirstName} ${cleanLastName}`;
     const bookingToken = createBookingToken();
     const bookingTokenHash = await sha256Hex(bookingToken);

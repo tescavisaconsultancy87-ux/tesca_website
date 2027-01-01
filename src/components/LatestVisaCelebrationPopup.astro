@@ -80,6 +80,10 @@
   let openTimer: ReturnType<typeof setTimeout> | null = null;
   let keyHandler: ((e: KeyboardEvent) => void) | null = null;
   let scrollBlockHandler: ((e: Event) => void) | null = null;
+  let activeAbort: AbortController | null = null;
+  let activeLoader: HTMLImageElement | null = null;
+  let activeRunId = 0;
+  let initializedForVisit = false;
   let savedScrollY = 0;
   let isScrollLocked = false;
   let cleanupDone = false;
@@ -157,6 +161,15 @@
   }
 
   function clearCelebrationTimers() {
+    if (activeAbort) {
+      activeAbort.abort();
+      activeAbort = null;
+    }
+    if (activeLoader) {
+      activeLoader.onload = null;
+      activeLoader.onerror = null;
+      activeLoader = null;
+    }
     if (openTimer) {
       clearTimeout(openTimer);
       openTimer = null;
@@ -192,12 +205,19 @@
   }
 
   function initVisaCelebration() {
+    const path = window.location.pathname;
+    if (path !== "/" && path !== "/index.html") return;
+
+    // Prevent duplicate runs on the same page visit (DOMContentLoaded + astro:page-load)
+    // which previously picked two different random posters back-to-back and swapped the image.
+    if (initializedForVisit) return;
+    initializedForVisit = true;
+
     cleanupDone = false;
     clearCelebrationTimers();
     unlockPageScroll();
 
-    const path = window.location.pathname;
-    if (path !== "/" && path !== "/index.html") return;
+    const runId = ++activeRunId;
 
     const overlay = document.getElementById("visa-celebration-overlay");
     const card = document.getElementById("visa-celebration-card");
@@ -206,13 +226,17 @@
     const titleEl = document.getElementById("visa-celebration-title");
     const confettiWrap = document.getElementById("visa-confetti-wrap");
 
-    if (!overlay || !card || !imgEl) return;
+    if (!overlay || !card || !imgEl) {
+      initializedForVisit = false;
+      return;
+    }
 
     const urlParams = new URLSearchParams(window.location.search);
     const isTestMode = urlParams.get("test-visa-popup") === "true";
 
     const closePopup = (seenKey: string) => {
       cleanupDone = true;
+      activeRunId++;
       clearCelebrationTimers();
       clearConfetti(confettiWrap);
       if (seenKey) safeSessionSet(seenKey, "1");
@@ -230,6 +254,7 @@
 
       setTimeout(() => {
         overlay.classList.add("hidden");
+        imgEl.removeAttribute("src");
       }, 280);
     };
 
@@ -237,9 +262,14 @@
     const confettiPreload = new Image();
     confettiPreload.src = "/images/confetti.svg";
 
-    fetch("/api/latest-visa")
+    const controller = new AbortController();
+    activeAbort = controller;
+
+    fetch("/api/latest-visa", { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((payload: LatestVisa[] | LatestVisa | null) => {
+        if (cleanupDone || runId !== activeRunId) return;
+
         const list: LatestVisa[] = Array.isArray(payload)
           ? payload
           : payload
@@ -253,7 +283,7 @@
         const seenKey = "tesca_visa_popup_seen_latest_" + newestId;
         if (!isTestMode && safeSessionGet(seenKey) === "1") return;
 
-        // Pick a random visa poster from the latest 6 (avoid repeating last shown when testing)
+        // Pick a single visa poster from the latest 6 (avoid repeating last shown across visits)
         const lastShownKey = "tesca_visa_popup_last_shown";
         const lastShownId = safeSessionGet(lastShownKey);
         const pool =
@@ -265,8 +295,10 @@
         safeSessionSet(lastShownKey, String(visa.id));
 
         const loader = new Image();
+        activeLoader = loader;
         loader.onload = () => {
-          if (cleanupDone) return;
+          if (cleanupDone || runId !== activeRunId) return;
+          activeLoader = null;
           imgEl.src = visa.photo;
           imgEl.alt = visa.name
             ? "Visa approval poster for " + visa.name + (visa.country ? " (" + visa.country + ")" : "")
@@ -279,7 +311,7 @@
           }
 
           openTimer = setTimeout(() => {
-            if (cleanupDone) return;
+            if (cleanupDone || runId !== activeRunId) return;
             const pm = (window as any).__tescaPopupManager;
             if (pm && typeof pm.setActive === "function") {
               pm.setActive("visa-celebration", { isAuto: true, isTestMode });
@@ -290,6 +322,7 @@
             mountConfetti(confettiWrap);
 
             requestAnimationFrame(() => {
+              if (cleanupDone || runId !== activeRunId) return;
               overlay.classList.remove("opacity-0");
               overlay.classList.add("opacity-100");
               card.classList.remove("scale-95", "opacity-0");
@@ -297,6 +330,9 @@
               if (closeBtn) closeBtn.focus();
             });
           }, isTestMode ? 250 : 1000);
+        };
+        loader.onerror = () => {
+          if (runId === activeRunId) activeLoader = null;
         };
         loader.src = visa.photo;
 
@@ -314,8 +350,20 @@
         window.addEventListener("keydown", keyHandler);
       })
       .catch((err) => {
+        if (err && err.name === "AbortError") return;
         console.warn("[VisaCelebrationPopup] Could not load latest visa:", err);
       });
+  }
+
+  function teardownVisaCelebration() {
+    cleanupDone = true;
+    initializedForVisit = false;
+    activeRunId++;
+    clearCelebrationTimers();
+    clearConfetti(document.getElementById("visa-confetti-wrap"));
+    const imgEl = document.getElementById("visa-celebration-img") as HTMLImageElement | null;
+    if (imgEl) imgEl.removeAttribute("src");
+    unlockPageScroll();
   }
 
   if (document.readyState === "loading") {
@@ -325,16 +373,6 @@
   }
 
   document.addEventListener("astro:page-load", initVisaCelebration);
-  document.addEventListener("astro:before-swap", () => {
-    cleanupDone = true;
-    clearCelebrationTimers();
-    clearConfetti(document.getElementById("visa-confetti-wrap"));
-    unlockPageScroll();
-  });
-  window.addEventListener("pagehide", () => {
-    cleanupDone = true;
-    clearCelebrationTimers();
-    clearConfetti(document.getElementById("visa-confetti-wrap"));
-    unlockPageScroll();
-  });
+  document.addEventListener("astro:before-swap", teardownVisaCelebration);
+  window.addEventListener("pagehide", teardownVisaCelebration);
 </script>

@@ -50,7 +50,7 @@ function baseWrapper(content: string, previewText = '') {
             © ${new Date().getFullYear()} TESCA Visa Consultancy. All rights reserved.<br/>
             110-112, Royal Arcade, Simada Naka, Surat, Gujarat 395013<br/>
             <a href="mailto:tescavisaconsultancy87@gmail.com" style="color:#${BRAND_BLUE.replace('#','')};">tescavisaconsultancy87@gmail.com</a> &nbsp;|&nbsp; 
-            <a href="tel:+919****2731" style="color:#${BRAND_BLUE.replace('#','')};">+91 98241 52731</a>
+            <a href="tel:+919824152731" style="color:#${BRAND_BLUE.replace('#','')};">+91 98241 52731</a>
           </p>
           <p style="font-size:11px; color:#cbd5e1; margin-top:12px;">This email was sent because you interacted with TESCA Visa Consultancy website.</p>
         </td></tr>
@@ -209,7 +209,7 @@ export function eligibilityResultEmail({
   </tr>`;
 
   return {
-    subject: `🎯 Your Eligibility Results Are Ready, ${htmlEncode(name)}! — TESCA`,
+    subject: `🎯 Your Eligibility Results Are Ready, ${name}! — TESCA`,
     html: baseWrapper(content, `Your eligibility assessment found ${htmlEncode(String(matchCount))} university matches. View them now!`),
   };
 }
@@ -271,7 +271,7 @@ export function counsellorBookingEmail({
     : `Your counselling request has been received. A TESCA senior counselor will reach out to you within <strong style="color:#fbbf24;">24 hours</strong>.`;
 
   const subject = hasBookingDetails
-    ? `✅ Counselling Session Confirmed: ${htmlEncode(formattedDate)} at ${htmlEncode(bookingTime)} — TESCA`
+    ? `✅ Counselling Session Confirmed: ${formattedDate} at ${bookingTime} — TESCA`
     : `✅ Counselling Request Confirmed — TESCA Visa Consultancy`;
 
   const previewText = hasBookingDetails
@@ -337,7 +337,7 @@ export function counsellorBookingEmail({
       <table width="100%" cellpadding="0" cellspacing="0">
         ${[
           { icon: '📞', title: 'Counselor Call', desc: 'Our expert will call you within 24 hours to understand your goals.' },
-          { icon: '📋', title: 'Profile Assessment', desc: 'We\\u2019ll evaluate your academic profile and match you with universities.' },
+          { icon: '📋', title: 'Profile Assessment', desc: 'We’ll evaluate your academic profile and match you with universities.' },
           { icon: '🗺️', title: 'Custom Roadmap', desc: 'Get a tailored step-by-step plan for your study abroad journey.' },
         ].map(step => `
         <tr>
@@ -370,7 +370,7 @@ export function counsellorBookingEmail({
     <td style="padding:24px 40px 40px;" class="email-card">
       <div style="background:linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border:2px solid #86efac; border-radius:16px; padding:24px; text-align:center;">
         <p style="font-size:15px; font-weight:700; color:#15803d; margin:0 0 8px;">Need to Reach Us Sooner?</p>
-        <p style="font-size:13px; color:#374151; margin:0 0 18px;">WhatsApp or call us directly \\u2014 we\\u2019re available 9AM to 7PM IST.</p>
+        <p style="font-size:13px; color:#374151; margin:0 0 18px;">WhatsApp or call us directly — we’re available 9AM to 7PM IST.</p>
         <a href="https://wa.me/919824152731" style="display:inline-block; background:#25D366; color:#ffffff; font-size:14px; font-weight:800; padding:12px 32px; border-radius:50px; letter-spacing:0.5px;">💬 WhatsApp Counsellor</a>
       </div>
     </td>
@@ -497,7 +497,7 @@ export function inquiryConfirmationEmail({
         <h2 style="font-size:20px; font-weight:800; color:#ffffff; margin:0 0 10px;">Need Immediate Help?</h2>
         <p style="font-size:13px; color:rgba(255,255,255,0.75); margin:0 0 20px;">Our counselors are available 9 AM – 7 PM (IST) on WhatsApp and Phone.</p>
         <a href="https://wa.me/919824152731" style="display:inline-block; background:#25D366; color:#ffffff; font-size:14px; font-weight:800; padding:13px 30px; border-radius:50px; margin-right:10px;">💬 WhatsApp</a>
-        <a href="tel:+919****2731" style="display:inline-block; background:rgba(255,255,255,0.15); color:#ffffff; font-size:14px; font-weight:800; padding:13px 30px; border-radius:50px; border:1px solid rgba(255,255,255,0.25);">📞 Call Us</a>
+        <a href="tel:+919824152731" style="display:inline-block; background:rgba(255,255,255,0.15); color:#ffffff; font-size:14px; font-weight:800; padding:13px 30px; border-radius:50px; border:1px solid rgba(255,255,255,0.25);">📞 Call Us</a>
       </div>
     </td>
   </tr>
@@ -696,8 +696,8 @@ export function contactConfirmationEmail({
   </tr>`;
 
   return {
-    subject: `✅ We Received Your ${htmlEncode(subject || 'Message')} — TESCA`,
-    html: baseWrapper(content, `Hi ${name}, thank you for contacting TESCA. We'll respond within 24 hours.`),
+    subject: `✅ We Received Your ${subject || 'Message'} — TESCA`,
+    html: baseWrapper(content, `Hi ${htmlEncode(name)}, thank you for contacting TESCA. We'll respond within 24 hours.`),
   };
 }
 
@@ -764,13 +764,13 @@ export function contactAdminNotificationEmail({
     <td style="padding:0 40px 40px;" class="email-card">
       <p style="font-size:13px; font-weight:700; color:#64748b; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:12px;">Message</p>
       <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:20px; font-size:14px; color:#334155; line-height:1.7; white-space:pre-wrap;">
-        ${message}
+        ${htmlEncode(message)}
       </div>
     </td>
   </tr>`;
 
   return {
-    subject: `📬 ${htmlEncode(categoryLabel)}: ${htmlEncode(name)} — ${htmlEncode(subject || 'No Subject')}`,
+    subject: `📬 ${categoryLabel}: ${name} — ${subject || 'No Subject'}`,
     html: baseWrapper(content, `New contact form submission from ${htmlEncode(name)}.`),
   };
 }
@@ -809,7 +809,7 @@ export function partnerNotificationEmail({
       </p>
       ${leadId ? `<div style="margin-top:12px; display:inline-block; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:6px 14px;">
         <span style="font-size:11px; font-weight:700; color:rgba(255,255,255,0.6);">Lead Database ID:</span>
-        <span style="font-size:12px; font-weight:800; color:#ffffff; font-family:monospace;">${leadId}</span>
+        <span style="font-size:12px; font-weight:800; color:#ffffff; font-family:monospace;">${htmlEncode(String(leadId))}</span>
       </div>` : ''}
     </td>
   </tr>
@@ -836,7 +836,7 @@ export function partnerNotificationEmail({
   </tr>`;
 
   return {
-    subject: `🚨 NEW PARTNER INQUIRY: ${htmlEncode(name)} (${htmlEncode(partnershipModel)})`,
+    subject: `🚨 NEW PARTNER INQUIRY: ${name} (${partnershipModel})`,
     html: baseWrapper(content, `New partner registration from ${htmlEncode(name)} for the ${htmlEncode(partnershipModel)} program.`),
   };
 }
@@ -867,8 +867,8 @@ export function counsellorAdminNotificationEmail({
 }) {
   const isBookedSlot = !!(bookingDate && bookingTime);
   const subject = isBookedSlot
-    ? `📅 CONSULTATION SLOT BOOKED: ${htmlEncode(name)} (${htmlEncode(bookingDate)} @ ${htmlEncode(bookingTime)})`
-    : `🔔 NEW CONSULTATION LEAD: ${htmlEncode(name)} (${htmlEncode(visaType || 'Visa Advice')})`;
+    ? `📅 CONSULTATION SLOT BOOKED: ${name} (${bookingDate} @ ${bookingTime})`
+    : `🔔 NEW CONSULTATION LEAD: ${name} (${visaType || 'Visa Advice'})`;
 
   const content = `
   ${header()}
@@ -939,7 +939,7 @@ export function inquiryAdminNotificationEmail({
   preferredCountries?: string[];
   leadId?: string | number;
 }) {
-  const subject = `📩 NEW INQUIRY: ${htmlEncode(name)} (${(preferredCountries || [])[0] || 'Study Abroad'})`;
+  const subject = `📩 NEW INQUIRY: ${name} (${(preferredCountries || [])[0] || 'Study Abroad'})`;
 
   const content = `
   ${header()}

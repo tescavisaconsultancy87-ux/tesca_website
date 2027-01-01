@@ -1107,7 +1107,28 @@ if (isAdminPage) {
 			<meta name="csrf-token" content={csrfToken} />
 			<script is:inline>
 				(function() {
-					// 1. Intercept standard browser form submits
+					// Helper: ensure every POST form contains the CSRF token input (covers programmatic form.submit() which bypasses submit event)
+					function injectCsrfIntoForms() {
+						const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content");
+						if (!token) return;
+						document.querySelectorAll("form").forEach(function(form) {
+							if (form.method && form.method.toUpperCase() === "POST" && !form.querySelector('input[name="csrf_token"]')) {
+								const input = document.createElement("input");
+								input.type = "hidden";
+								input.name = "csrf_token";
+								input.value = token;
+								form.appendChild(input);
+							}
+						});
+					}
+					if (document.readyState === "loading") {
+						document.addEventListener("DOMContentLoaded", injectCsrfIntoForms);
+					} else {
+						injectCsrfIntoForms();
+					}
+					document.addEventListener("astro:page-load", injectCsrfIntoForms);
+
+					// 1. Intercept standard browser form submits (backstop for dynamically created forms)
 					document.addEventListener("submit", function(e) {
 						const form = e.target;
 						if (form && form.method && form.method.toUpperCase() === "POST") {

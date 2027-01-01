@@ -159,11 +159,20 @@ for (let i = 14; i >= 0; i--) {
 const typeCounts = {
   eligibility: 0,
   inquiry: 0,
-  counsellor: 0
+  counsellor: 0,
+  whatsapp: 0,
+  document: 0,
+  popup: 0,
+  contact: 0
 };
 leadsList.forEach(l => {
-  if (l.lead_type === 'inquiry') typeCounts.inquiry++;
-  else if (l.lead_type === 'counsellor') typeCounts.counsellor++;
+  const lt = String(l.lead_type || '').toLowerCase();
+  if (lt === 'inquiry') typeCounts.inquiry++;
+  else if (lt === 'counsellor') typeCounts.counsellor++;
+  else if (lt === 'whatsapp') typeCounts.whatsapp++;
+  else if (lt === 'document') typeCounts.document++;
+  else if (lt === 'popup') typeCounts.popup++;
+  else if (lt === 'contact') typeCounts.contact++;
   else typeCounts.eligibility++;
 });
 
@@ -569,8 +578,8 @@ const cards = [
     data-trend-completed={JSON.stringify(trendCompleted)}
     data-status-labels={JSON.stringify(['Pending', 'Not Available', 'Follow Up', 'Completed'])}
     data-status-values={JSON.stringify([pendingLeads, notAvailableLeads, followupLeads, completedLeads])}
-    data-type-labels={JSON.stringify(['Eligibility Finder', 'CRM Inquiry', 'Counselor Booking'])}
-    data-type-values={JSON.stringify([typeCounts.eligibility, typeCounts.inquiry, typeCounts.counsellor])}
+    data-type-labels={JSON.stringify(['Eligibility Finder', 'CRM Inquiry', 'Counselor Booking', 'WhatsApp', 'Document Guide', 'Popup', 'Contact'])}
+    data-type-values={JSON.stringify([typeCounts.eligibility, typeCounts.inquiry, typeCounts.counsellor, typeCounts.whatsapp, typeCounts.document, typeCounts.popup, typeCounts.contact])}
   ></div>
 </Layout>
 
@@ -755,19 +764,19 @@ const cards = [
           const options = {
             chart: {
               type: 'bar',
-              height: 220,
+              height: 280,
               toolbar: { show: false },
               fontFamily: 'Inter, sans-serif'
             },
             plotOptions: {
               bar: {
-                barHeight: '55%',
+                barHeight: '60%',
                 distributed: true,
                 horizontal: true,
                 borderRadius: 6
               }
             },
-            colors: ['#0d9488', '#4f46e5', '#ca8a04'], // Teal, Indigo, Yellow-Gold
+            colors: ['#0d9488', '#4f46e5', '#ca8a04', '#16a34a', '#0284c7', '#9333ea', '#64748b'], // Teal, Indigo, Amber, Emerald, Sky, Purple, Slate
             series: [{
               name: 'Leads Received',
               data: typeValues

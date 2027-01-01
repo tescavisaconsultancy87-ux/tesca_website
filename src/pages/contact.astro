@@ -260,6 +260,7 @@ import Layout from "../layouts/Layout.astro";
         }
 
         const category = categoryEl ? categoryEl.value : "general";
+        const selectedOptionLabel = categoryEl?.selectedOptions?.[0]?.textContent?.trim() || "";
         const subject = subjectEl ? subjectEl.value.trim() : "";
         const message = messageEl ? messageEl.value.trim() : "";
 
@@ -279,7 +280,7 @@ import Layout from "../layouts/Layout.astro";
           const res = await fetch("/api/contact", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, email, phone, category, subject, message }),
+            body: JSON.stringify({ name, email, phone, category, visa_type: selectedOptionLabel || undefined, subject, message }),
           });
 
           const data = await res.json();

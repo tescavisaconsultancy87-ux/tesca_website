@@ -96,7 +96,12 @@ export async function forwardInquiryToCRM(payload: Record<string, any>): Promise
       })
     });
 
-    console.log(`[CRM Direct Database Insert] Status: ${dbRes.status} for ${newCase.full_name}`);
+    if (!dbRes.ok) {
+      const errBody = await dbRes.text().catch(() => '');
+      console.error(`[CRM Direct Database Insert] FAILED HTTP ${dbRes.status} for ${newCase.full_name}: ${errBody.slice(0, 300)}`);
+    } else {
+      console.log(`[CRM Direct Database Insert] Status: ${dbRes.status} for ${newCase.full_name}`);
+    }
   } catch (err) {
     console.error('[CRM Direct Database Insert] Exception during direct CRM insert:', err);
   }
