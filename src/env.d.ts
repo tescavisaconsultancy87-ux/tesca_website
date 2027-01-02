@@ -6,6 +6,10 @@ interface Env {
   GOOGLE_SHEET_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   GROQ_API_KEY?: string;
+  AGENTROUTER_API_KEY?: string;
+  AGENTROUTER_MODEL?: string;
+  NVIDIA_NIM_API_KEY?: string;
+  NVIDIA_NIM_MODEL?: string;
   OWNER_EMAIL?: string;
   STRICT_RATE_LIMITS?: string;
   PUBLIC_SUPABASE_URL?: string;

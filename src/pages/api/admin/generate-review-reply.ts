@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { checkAdminAuth } from "../../../utils/adminAuth";
 import { validateAdminCsrf } from "../../../utils/csrf";
-import { getEnv } from "../../../utils/env";
+import { generateWithFallback } from "../../../utils/llmRouter";
 import { sanitizeReviewInput } from "../../../utils/validation";
 import {
   checkRateLimit,
@@ -57,15 +57,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     language = normalizeReviewLanguage(body.language);
 
     const waitSuggestion = getRandomReplyWaitWindow();
-    const apiKey = getEnv("GROQ_API_KEY") || import.meta.env.GROQ_API_KEY;
-
-    if (!apiKey) {
-      return jsonResponse({
-        reply: getFallbackOwnerReply({ reviewerName, topic, reviewSnippet, language }),
-        waitSuggestion,
-      });
-    }
-
     const hasName = Boolean(reviewerName);
     const angle = REPLY_ANGLES[Math.floor(Math.random() * REPLY_ANGLES.length)];
     const langInstruction =
@@ -98,30 +89,13 @@ STRICTLY FORBIDDEN:
     if (topic) userPrompt += `\nService / Topic: ${topic}`;
     if (reviewSnippet) userPrompt += `\nWhat the reviewer wrote: "${reviewSnippet}"`;
 
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        temperature: 0.85,
-        max_tokens: 600,
-      }),
+    const result = await generateWithFallback({
+      systemPrompt,
+      userPrompt,
+      temperature: 0.85,
+      maxTokens: 600,
     });
-
-    if (!res.ok) {
-      throw new Error("Groq API error");
-    }
-
-    const data = await res.json();
-    const raw = data.choices?.[0]?.message?.content?.trim() || "";
-    const cleaned = raw.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+    const cleaned = result?.text || "";
 
     const finalReply =
       cleaned && (!hasName || cleaned.toLowerCase().includes(reviewerName.toLowerCase()))
@@ -131,6 +105,7 @@ STRICTLY FORBIDDEN:
     return jsonResponse({
       reply: finalReply,
       waitSuggestion,
+      provider: result?.provider || "fallback",
     });
   } catch (err: any) {
     console.warn("[Admin Review Reply] API fallback used:", err?.message || err);

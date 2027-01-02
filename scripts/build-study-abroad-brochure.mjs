@@ -40,8 +40,8 @@ function watermark(dark = false) {
 function buildCover() {
   const flagsHtml = COUNTRIES.map(
     (c) => `
-      <div class="cov-flag">
-        <div class="cov-flag-svg">${FLAGS[c.flag]}</div>
+      <div class="rc-flag">
+        <div class="rc-flag-svg">${FLAGS[c.flag]}</div>
         <span>${esc(c.name.replace("United Kingdom", "UK").replace("United States", "USA").replace("New Zealand", "NZ").replace("Dubai / UAE", "Dubai"))}</span>
       </div>`
   ).join("");
@@ -49,7 +49,7 @@ function buildCover() {
   const kpisHtml = COMPANY.kpis
     .map(
       (k) => `
-      <div class="cov-kpi">
+      <div class="rc-kpi">
         <b>${esc(k.value)}</b>
         <span>${esc(k.label)}</span>
       </div>`
@@ -57,132 +57,142 @@ function buildCover() {
     .join("");
 
   return `
-  <!-- PAGE 1: COVER (Simple & Sober Editorial) -->
-  <section class="page cover-sober">
-    <div class="cs-top-rule"></div>
-    ${watermark(false)}
-    <div class="cs-inner">
-      <div class="cs-head">
-        <img src="assets/tesca-logo.png" alt="TESCA Visa Consultancy" class="cs-logo" />
-        <span class="cs-edition">Study Abroad Guide &nbsp;•&nbsp; ${esc(COMPANY.year)}</span>
+  <!-- PAGE 1: COVER (Royal Emerald-Obsidian & Champagne Gold) -->
+  <section class="page royal-cover">
+    <div class="rc-frame-outer" aria-hidden="true"></div>
+    <div class="rc-frame-inner" aria-hidden="true">
+      <span class="rc-corner tl"></span>
+      <span class="rc-corner tr"></span>
+      <span class="rc-corner bl"></span>
+      <span class="rc-corner br"></span>
+    </div>
+    ${watermark(true)}
+    <div class="rc-inner">
+      <div class="rc-head">
+        <div class="rc-logo-crest">
+          <img src="assets/tesca-logo.png" alt="TESCA Visa Consultancy" />
+        </div>
+        <div class="rc-edition-wrap">
+          <span class="rc-edition-top">SINCE ${esc(COMPANY.since)} &nbsp;<em class="rc-red-dot">◆</em>&nbsp; EDITION ${esc(COMPANY.year)}</span>
+          <span class="rc-edition-sub">Official Student Prospectus</span>
+        </div>
       </div>
 
-      <div class="cs-title-block">
-        <div class="cs-kicker">${COUNTRIES.length} Study Destinations &nbsp;•&nbsp; Since ${esc(COMPANY.since)}</div>
-        <h1 class="cs-h1">Study Abroad<br /><span>Country Guide</span></h1>
-        <div class="cs-accent-rule"></div>
-        <p class="cs-lead">
-          Simple step-by-step visa process, fees, intakes, and colleges — written in plain English for students and families.
+      <div class="rc-title-block">
+        <div class="rc-kicker">${COUNTRIES.length} Global Destinations &nbsp;·&nbsp; Two Decades of Trust</div>
+        <h1 class="rc-h1">Study Abroad<br /><span>Country Guide</span></h1>
+        <div class="rc-ornament" aria-hidden="true">
+          <i class="t"></i><span>◆</span><i class="o"></i>
+        </div>
+        <p class="rc-lead">
+          Visas, fees, intakes &amp; leading universities — distilled into one clear guide.
         </p>
       </div>
 
-      <div class="cs-photo-wrap">
-        <img src="assets/cover-indian-campus.jpg" alt="Indian students walking on a university campus" />
+      <div class="rc-photo-mat">
+        <div class="rc-photo-wrap">
+          <img src="assets/cover-indian-campus.jpg" alt="Indian students walking on a university campus" />
+          <div class="rc-photo-vignette"></div>
+        </div>
       </div>
 
-      <div class="cs-kpi-strip">${kpisHtml}</div>
+      <div class="rc-kpi-strip">${kpisHtml}</div>
 
-      <div class="cs-flags-block">
-        <div class="cs-flags-label">Destinations Included</div>
-        <div class="cs-flags-grid">${flagsHtml}</div>
+      <div class="rc-flags-block">
+        <div class="rc-flags-label"><span></span>Curated Destinations<span></span></div>
+        <div class="rc-flags-grid">${flagsHtml}</div>
       </div>
     </div>
 
-    <div class="cs-foot">
-      <span><strong>${esc(COMPANY.website)}</strong> &nbsp;•&nbsp; Simada Naka &amp; Mota Varachha, Surat</span>
-      <span>${esc(COMPANY.phonePrimary)} &nbsp;|&nbsp; ${esc(COMPANY.phoneSecondary)}</span>
+    <div class="rc-foot">
+      <span><strong>${esc(COMPANY.website)}</strong> &nbsp;·&nbsp; Simada Naka &amp; Mota Varachha, Surat</span>
+      <span class="rc-foot-ph">${esc(COMPANY.phonePrimary)} &nbsp;|&nbsp; ${esc(COMPANY.phoneSecondary)}</span>
     </div>
   </section>`;
 }
 
 function buildAbout() {
   return `
-  <!-- PAGE 2: ABOUT TESCA -->
+  <!-- PAGE 2: ABOUT TESCA (Compact Brand-Matched Heritage Charter) -->
   <section class="page">
     ${watermark(false)}
-    ${headerChrome("01 • About TESCA")}
-    <div class="p-body">
-      <div class="kicker">Trusted Since ${esc(COMPANY.since)}</div>
+    ${headerChrome("01 • About TESCA", "#006B6B", "#EAF6F6")}
+    <div class="p-body about-tight">
+      <div class="kicker">Since ${esc(COMPANY.since)} &nbsp;·&nbsp; Surat, Gujarat</div>
       <h2 class="h2">About TESCA Visa Consultancy</h2>
       <div class="bar"></div>
 
-      <div class="split-about">
+      <div class="split-about-royal">
         <div>
-          <p class="lead-p">
-            For over <strong>21 years</strong>, we have helped students and families in Surat and across Gujarat
-            move abroad safely. We explain every step in plain words, check every paper carefully,
-            and stay with you until you reach your campus.
+          <p class="lead-p tight-lead">
+            For <strong>21+ years</strong>, TESCA has guided Gujarat’s families from first question to campus arrival — with calm, honest, file-by-file precision.
           </p>
-          <div class="mvp-stack">
-            <div class="mvp-card">
-              <div class="mvp-icon teal">${ICONS.target}</div>
-              <div>
-                <h4>Our Mission</h4>
-                <p>Make study abroad and visas simple, honest, and stress-free for every family.</p>
-              </div>
+          <div class="charter-2x2">
+            <div class="ch-card c-teal">
+              <div class="ch-head"><span class="ch-ic teal">${ICONS.eye}</span><h4>Vision</h4></div>
+              <p>To be India’s most trusted global education house.</p>
             </div>
-            <div class="mvp-card">
-              <div class="mvp-icon orange">${ICONS.eye}</div>
-              <div>
-                <h4>Our Vision</h4>
-                <p>Be the most trusted guide for students dreaming of a global degree and career.</p>
-              </div>
+            <div class="ch-card c-orange">
+              <div class="ch-head"><span class="ch-ic orange">${ICONS.target}</span><h4>Mission</h4></div>
+              <p>Honest counsel, spotless files, confident departures.</p>
             </div>
-            <div class="mvp-card">
-              <div class="mvp-icon navy">${ICONS.trophy}</div>
-              <div>
-                <h4>Our Success</h4>
-                <p>30,000+ happy students, a 97% visa success rate, and 4.9★ Google reviews.</p>
-              </div>
+            <div class="ch-card c-navy">
+              <div class="ch-head"><span class="ch-ic navy">${ICONS.shield}</span><h4>Core Values</h4></div>
+              <p>Integrity · Clarity · Care · Excellence.</p>
+            </div>
+            <div class="ch-card c-red">
+              <div class="ch-head"><span class="ch-ic red">${ICONS.trophy}</span><h4>Goals</h4></div>
+              <p>100% transparent guidance for every family.</p>
             </div>
           </div>
         </div>
-        <div class="photo about-photo">
+        <div class="photo about-photo-royal">
           <img src="assets/about-counselling-new.jpg" alt="TESCA counselling session" />
         </div>
       </div>
 
-      <div class="charts-row">
-        <div class="chart-card">
+      <div class="charts-row royal-charts">
+        <div class="chart-card royal-card">
           <div class="chart-title">Visa Success Rate</div>
           <div style="display:flex;align-items:center;justify-content:center;flex:1;">
-            <svg width="168" height="168" viewBox="0 0 180 180">
-              <circle cx="90" cy="90" r="68" fill="none" stroke="#E2E8F0" stroke-width="18"/>
-              <circle cx="90" cy="90" r="68" fill="none" stroke="#006B6B" stroke-width="18"
+            <svg width="160" height="160" viewBox="0 0 180 180">
+              <circle cx="90" cy="90" r="68" fill="none" stroke="#E2E8F0" stroke-width="17"/>
+              <circle cx="90" cy="90" r="68" fill="none" stroke="#006B6B" stroke-width="17"
                 stroke-linecap="round" stroke-dasharray="414 427" transform="rotate(-90 90 90)"/>
-              <text x="90" y="88" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="34" font-weight="800" fill="#0B253A">97%</text>
-              <text x="90" y="109" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="700" fill="#006B6B" letter-spacing="0.8">APPROVAL RATE</text>
+              <circle cx="90" cy="90" r="56" fill="none" stroke="#F08A00" stroke-width="1.3" stroke-dasharray="3 4"/>
+              <text x="90" y="88" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="36" font-weight="800" fill="#0B253A">97%</text>
+              <text x="90" y="109" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" font-weight="700" fill="#006B6B" letter-spacing="1.2">APPROVAL RATE</text>
             </svg>
           </div>
-          <p class="chart-note">Careful file checks and honest advice help families feel confident.</p>
+          <p class="chart-note">Disciplined documentation backing every student file.</p>
         </div>
 
-        <div class="chart-card">
-          <div class="chart-title">Students Guided — 21+ Years of Growth</div>
-          <svg viewBox="0 0 360 155" width="100%" style="margin:auto 0;">
-            <line x1="28" y1="126" x2="340" y2="126" stroke="#CBD5E1" stroke-width="1.2"/>
-            <line x1="28" y1="90" x2="340" y2="90" stroke="#E2E8F0" stroke-width="0.9" stroke-dasharray="3 3"/>
+        <div class="chart-card royal-card">
+          <div class="chart-title">Two Decades of Measured Growth</div>
+          <svg viewBox="0 0 360 150" width="100%" style="margin:auto 0;">
+            <line x1="28" y1="122" x2="340" y2="122" stroke="#CBD5E1" stroke-width="1.2"/>
+            <line x1="28" y1="88" x2="340" y2="88" stroke="#E2E8F0" stroke-width="0.9" stroke-dasharray="3 3"/>
             <line x1="28" y1="54" x2="340" y2="54" stroke="#E2E8F0" stroke-width="0.9" stroke-dasharray="3 3"/>
-            <rect x="46" y="104" width="46" height="22" rx="6" fill="#94A3B8"/>
-            <rect x="122" y="82" width="46" height="44" rx="6" fill="#0F9D9A"/>
-            <rect x="198" y="54" width="46" height="72" rx="6" fill="#006B6B"/>
-            <rect x="274" y="24" width="46" height="102" rx="6" fill="#F08A00"/>
-            <text x="69" y="98" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">Start</text>
-            <text x="145" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#006B6B">Growing</text>
-            <text x="221" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#006B6B">Trusted</text>
-            <text x="297" y="17" text-anchor="middle" font-size="11" font-weight="800" fill="#CC6E00">30,000+</text>
-            <text x="69" y="143" text-anchor="middle" font-size="10" font-weight="700" fill="#0B253A">2005</text>
-            <text x="145" y="143" text-anchor="middle" font-size="10" font-weight="700" fill="#0B253A">2012</text>
-            <text x="221" y="143" text-anchor="middle" font-size="10" font-weight="700" fill="#0B253A">2019</text>
-            <text x="297" y="143" text-anchor="middle" font-size="10" font-weight="700" fill="#0B253A">2026</text>
+            <rect x="46" y="100" width="46" height="22" rx="5" fill="#94A3B8"/>
+            <rect x="122" y="78" width="46" height="44" rx="5" fill="#0F9D9A"/>
+            <rect x="198" y="50" width="46" height="72" rx="5" fill="#006B6B"/>
+            <rect x="274" y="22" width="46" height="100" rx="5" fill="#F08A00"/>
+            <text x="69" y="94" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">Founded</text>
+            <text x="145" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="#006B6B">Growing</text>
+            <text x="221" y="44" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0B253A">Trusted</text>
+            <text x="297" y="15" text-anchor="middle" font-size="11" font-weight="800" fill="#CC6E00">30,000+</text>
+            <text x="69" y="139" text-anchor="middle" font-size="10" font-weight="700" fill="#0B253A">2005</text>
+            <text x="145" y="139" text-anchor="middle" font-size="10" font-weight="700" fill="#0B253A">2012</text>
+            <text x="221" y="139" text-anchor="middle" font-size="10" font-weight="700" fill="#0B253A">2019</text>
+            <text x="297" y="139" text-anchor="middle" font-size="10" font-weight="700" fill="#0B253A">2026</text>
           </svg>
-          <p class="chart-note">Two Surat offices (Simada Naka &amp; Mota Varachha) backing every student file.</p>
+          <p class="chart-note">Two Surat offices backing every admission &amp; visa application.</p>
         </div>
       </div>
 
-      <div class="quote-strip">
+      <div class="quote-strip royal-quote">
         <span class="q-mark">&ldquo;</span>
-        <span><strong>Your dream. Our guidance. A bright global future.</strong> — Team TESCA</span>
+        <span><strong>Your ambition. Our discipline. A world-class future.</strong> &nbsp;—&nbsp; TESCA Since 2005</span>
       </div>
     </div>
     ${footerChrome(2)}
@@ -540,86 +550,111 @@ function buildChecklist(pageNum) {
 function buildBackCover() {
   const officesHtml = COMPANY.offices
     .map(
-      (o, i) => `
-      <div class="bc-addr ${i === 1 ? "orange" : "teal"}">
-        <div class="bc-addr-head">
-          <span class="bc-pin">${ICONS.mapPin}</span>
+      (o) => `
+      <div class="rb-office">
+        <div class="rb-office-head">
+          <span class="rb-pin">${ICONS.mapPin}</span>
           <h4>${esc(o.title)}</h4>
         </div>
-        <p>${o.lines.map(esc).join("<br />")}</p>
+        <p>${o.lines.map((l) => esc(String(l).replace(/,\s*$/, ""))).join(", ")}</p>
       </div>`
     )
     .join("");
 
   return `
-  <!-- PAGE ${TOTAL_PAGES}: BACK COVER (Warm Cream & Teal Editorial — Distinct from Partner Brochure) -->
-  <section class="page back-v2">
-    <div class="bc-hero-top">
-      <img src="assets/back-students-celebration.jpg" alt="Happy Indian and international students celebrating on campus" class="bc-photo" />
-      <div class="bc-photo-fade"></div>
-      <div class="bc-top-bar">
-        <div class="bc-logo-white"><img src="assets/tesca-logo.png" alt="TESCA" /></div>
-        <span class="bc-pill-hours">${esc(COMPANY.hours)}</span>
+  <!-- PAGE ${TOTAL_PAGES}: BACK COVER (Royal Midnight Bookend — Tight Charter + Consultation) -->
+  <section class="page royal-back">
+    <div class="rc-frame-outer" aria-hidden="true"></div>
+    <div class="rc-frame-inner" aria-hidden="true">
+      <span class="rc-corner tl"></span>
+      <span class="rc-corner tr"></span>
+      <span class="rc-corner bl"></span>
+      <span class="rc-corner br"></span>
+    </div>
+    ${watermark(true)}
+
+    <div class="rb-hero-top">
+      <img src="assets/back-students-celebration.jpg" alt="Happy students celebrating on campus" class="rb-photo" />
+      <div class="rb-photo-fade"></div>
+      <div class="rb-top-bar">
+        <div class="rc-logo-crest sm"><img src="assets/tesca-logo.png" alt="TESCA" /></div>
+        <span class="rb-hours">${esc(COMPANY.hours)}</span>
       </div>
-      <div class="bc-photo-tag">
-        <span class="bc-tag-dot"></span>
-        <span>30,000+ Students Placed &nbsp;•&nbsp; <strong>Your Turn Next!</strong></span>
-      </div>
-      <svg class="bc-wave" viewBox="0 0 1200 72" preserveAspectRatio="none">
-        <path d="M0,44 C320,86 780,-4 1200,36 L1200,72 L0,72 Z" fill="#FCFBF8"/>
-      </svg>
+      <div class="rb-photo-caption">SINCE ${esc(COMPANY.since)} &nbsp;<em class="rc-red-dot">◆</em>&nbsp; 30,000+ Students Guided &nbsp;<em class="rc-red-dot">◆</em>&nbsp; 97% Visa Success</div>
+      <div class="rb-gold-rule"></div>
     </div>
 
-    <div class="bc-sheet">
-      ${watermark(false)}
-      <div class="bc-content">
-        <div class="bc-kicker">Free First Consultation</div>
-        <h2 class="bc-h">Talk to Us for Free Today</h2>
-        <div class="bc-bar"></div>
-        <p class="bc-lead">
-          Call, WhatsApp, or walk into either of our Surat offices. Bring your marksheets
-          and we will guide you honestly, step by step — in the simplest way possible.
-        </p>
-
-        <div class="bc-contact-row">
-          <div class="bc-contact-item main">
-            <span class="bc-c-ic">${ICONS.chat}</span>
-            <div>
-              <small>Call / WhatsApp</small>
-              <b>${esc(COMPANY.phonePrimary)}</b>
-              <span>${esc(COMPANY.phoneSecondary)}</span>
-            </div>
+    <div class="rb-body">
+      <div class="rb-charter-wrap">
+        <div class="rb-section-kicker"><span></span>Our Charter<span></span></div>
+        <div class="rb-charter-grid">
+          <div class="rb-ch">
+            <b>Vision</b>
+            <p>India’s most trusted global education house.</p>
           </div>
-          <div class="bc-contact-item">
-            <span class="bc-c-ic teal">${ICONS.send}</span>
-            <div>
-              <small>Email Us</small>
-              <b class="bc-email">${esc(COMPANY.email)}</b>
-              <span>Quick reply Mon–Sat</span>
-            </div>
+          <div class="rb-ch">
+            <b>Mission</b>
+            <p>Honest counsel, spotless files, confident departures.</p>
           </div>
-          <div class="bc-contact-item">
-            <span class="bc-c-ic navy">${ICONS.globe}</span>
-            <div>
-              <small>Website</small>
-              <b>${esc(COMPANY.website)}</b>
-              <span>Free guides &amp; tools</span>
-            </div>
+          <div class="rb-ch">
+            <b>Core Values</b>
+            <p>Integrity · Clarity<br />Care · Excellence</p>
+          </div>
+          <div class="rb-ch">
+            <b>Goals</b>
+            <p>100% transparent guidance for every family.</p>
           </div>
         </div>
+      </div>
 
-        <div class="bc-offices">${officesHtml}</div>
-
-        <div class="bc-social-strip">
-          <span class="bc-social-ic">${ICONS.sparkle}</span>
-          <span>Follow Us: &nbsp;<strong>${esc(COMPANY.socials)}</strong></span>
+      <div class="rb-cta-head">
+        <div class="rc-kicker" style="margin-bottom:2mm;">Private Consultation &nbsp;·&nbsp; Complimentary First Session</div>
+        <h2 class="rb-h">Begin Your Global Journey</h2>
+        <div class="rc-ornament" aria-hidden="true" style="margin:2.5mm auto 3.2mm;">
+          <i class="t"></i><span>◆</span><i class="o"></i>
         </div>
+        <p class="rb-lead">Visit either Surat office or message us on WhatsApp with your marksheets.</p>
+      </div>
+
+      <div class="rb-contact-row">
+        <div class="rb-contact main">
+          <span class="rb-c-ic orange">${ICONS.chat}</span>
+          <div>
+            <small>Call / WhatsApp</small>
+            <b>${esc(COMPANY.phonePrimary)}</b>
+            <span>${esc(COMPANY.phoneSecondary)}</span>
+          </div>
+        </div>
+        <div class="rb-contact">
+          <span class="rb-c-ic teal">${ICONS.send}</span>
+          <div>
+            <small>Email</small>
+            <b class="rb-email">${esc(COMPANY.email)}</b>
+            <span>Replies Mon–Sat</span>
+          </div>
+        </div>
+        <div class="rb-contact">
+          <span class="rb-c-ic white">${ICONS.globe}</span>
+          <div>
+            <small>Website</small>
+            <b>${esc(COMPANY.website)}</b>
+            <span>Guides &amp; Eligibility</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rb-offices">${officesHtml.replace('class="rb-office"', 'class="rb-office o-teal"').replace('class="rb-office"', 'class="rb-office o-orange"')}</div>
+
+      <div class="rb-social">
+        <span>◆</span>
+        <span>${esc(COMPANY.socials)}</span>
+        <span>◆</span>
       </div>
     </div>
 
-    <div class="bc-foot">
+    <div class="rc-foot">
       <span>© ${esc(COMPANY.year)} ${esc(COMPANY.name)}. All Rights Reserved.</span>
-      <span>Fees &amp; visa rules may change — always confirm with our team.</span>
+      <span class="rc-foot-ph">Fees &amp; visa rules may change — confirm latest details with our team.</span>
     </div>
   </section>`;
 }
@@ -776,133 +811,211 @@ const CSS = `
   }
   .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-  /* ===== PAGE 1: COVER (SIMPLE & SOBER EDITORIAL) ===== */
-  .cover-sober { background: #FFFFFF; color: var(--navy); }
-  .cs-top-rule {
-    position: absolute; top: 0; left: 0; right: 0; height: 2.8mm; z-index: 6;
-    background: linear-gradient(90deg, var(--navy) 0%, var(--teal) 72%, var(--orange) 100%);
+  /* ===== PAGE 1: BRAND-ROYAL COVER (TESCA Navy #0B253A + Teal #006B6B + Orange #F08A00 + Crimson #E01010 micro) ===== */
+  .royal-cover {
+    background:
+      radial-gradient(ellipse 115% 75% at 50% 18%, rgba(0, 107, 107, 0.92) 0%, rgba(0, 74, 74, 0.96) 44%, #0B253A 86%, #071A29 100%),
+      #0B253A;
+    color: #FFFFFF;
   }
-  .cs-inner {
+  .rc-frame-outer {
+    position: absolute; top: 5.5mm; left: 5.5mm; right: 5.5mm; bottom: 14.5mm; z-index: 5; pointer-events: none;
+    border: 1.05pt solid rgba(240, 138, 0, 0.72);
+  }
+  .rc-frame-inner {
+    position: absolute; top: 7.4mm; left: 7.4mm; right: 7.4mm; bottom: 16.4mm; z-index: 5; pointer-events: none;
+    border: 0.5pt solid rgba(255, 255, 255, 0.28);
+  }
+  .rc-corner {
+    position: absolute; width: 6.8mm; height: 6.8mm;
+    border-color: #FFA938; border-style: solid;
+  }
+  .rc-corner.tl { top: -1px; left: -1px; border-width: 1.7pt 0 0 1.7pt; }
+  .rc-corner.tr { top: -1px; right: -1px; border-width: 1.7pt 1.7pt 0 0; }
+  .rc-corner.bl { bottom: -1px; left: -1px; border-width: 0 0 1.7pt 1.7pt; }
+  .rc-corner.br { bottom: -1px; right: -1px; border-width: 0 1.7pt 1.7pt 0; }
+
+  .rc-inner {
     position: relative; z-index: 4; flex: 1;
     display: flex; flex-direction: column;
-    padding: 13mm 17mm 7mm 17mm;
+    padding: 13.5mm 16mm 9.5mm 16mm;
   }
-  .cs-head {
+  .rc-head {
     display: flex; justify-content: space-between; align-items: center;
-    padding-bottom: 5mm; border-bottom: 0.75pt solid #E2E8F0; margin-bottom: 10mm;
+    padding-bottom: 5mm; border-bottom: 0.6pt solid rgba(255, 255, 255, 0.22);
+    margin-bottom: 9.5mm;
   }
-  .cs-logo { height: 13mm; width: auto; display: block; }
-  .cs-edition {
+  .rc-logo-crest {
+    position: relative; overflow: hidden;
+    background: #FFFFFF; padding: 2.5mm 4.8mm 2.3mm 4.8mm; border-radius: 7px;
+    border: 1pt solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  }
+  .rc-logo-crest::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, #006B6B 0%, #006B6B 55%, #F08A00 55%, #F08A00 84%, #E01010 84%, #E01010 100%);
+  }
+  .rc-logo-crest img { height: 10.6mm; width: auto; display: block; }
+  .rc-logo-crest.sm { padding: 2.1mm 4mm 1.9mm 4mm; }
+  .rc-logo-crest.sm img { height: 9.2mm; }
+  .rc-edition-wrap { text-align: right; }
+  .rc-edition-top {
+    display: block; font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 7.4pt; font-weight: 800; letter-spacing: 0.16em; color: #FFFFFF;
+  }
+  .rc-red-dot { font-style: normal; color: #FFA938; }
+  .rc-edition-sub {
+    display: block; font-family: 'Playfair Display', Georgia, serif; font-style: italic;
+    font-size: 8.4pt; color: #B8E2E2; margin-top: 0.8mm;
+  }
+
+  .rc-title-block { text-align: center; margin-bottom: 8mm; }
+  .rc-kicker {
     font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7.4pt; font-weight: 700;
-    letter-spacing: 0.14em; text-transform: uppercase; color: #475569;
+    letter-spacing: 0.22em; text-transform: uppercase; color: #FFA938;
+    margin-bottom: 3.5mm;
   }
-  .cs-title-block { margin-bottom: 9mm; }
-  .cs-kicker {
-    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7.8pt; font-weight: 700;
-    letter-spacing: 0.16em; text-transform: uppercase; color: var(--teal);
-    margin-bottom: 3mm;
+  .rc-h1 {
+    font-family: 'Playfair Display', Georgia, serif; font-size: 48pt; font-weight: 800;
+    line-height: 1.02; color: #FFFFFF; letter-spacing: 0.005em;
   }
-  .cs-h1 {
-    font-family: 'Playfair Display', Georgia, serif; font-size: 46pt; font-weight: 800;
-    line-height: 1.04; color: var(--navy); margin-bottom: 4.5mm; letter-spacing: -0.01em;
+  .rc-h1 span { color: #FFA938; font-weight: 700; }
+  .rc-ornament {
+    display: flex; align-items: center; justify-content: center; gap: 3mm;
+    width: 62mm; margin: 4.5mm auto 4mm;
   }
-  .cs-h1 span { color: var(--teal-dark); font-weight: 700; }
-  .cs-accent-rule {
-    width: 24mm; height: 1.2mm; border-radius: 2px;
-    background: var(--orange); margin-bottom: 4.5mm;
-  }
-  .cs-lead {
-    font-size: 11pt; line-height: 1.55; color: #475569; max-width: 142mm;
+  .rc-ornament i { flex: 1; height: 1.2pt; border-radius: 2px; display: block; }
+  .rc-ornament i.t { background: linear-gradient(90deg, transparent, #0F9D9A); }
+  .rc-ornament i.o { background: linear-gradient(90deg, #F08A00, transparent); }
+  .rc-ornament span { color: #E01010; background: #FFFFFF; border-radius: 50%; width: 3.6mm; height: 3.6mm; font-size: 5.5pt; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+  .rc-lead {
+    font-size: 10.6pt; line-height: 1.5; color: rgba(245, 250, 250, 0.9);
+    max-width: 132mm; margin: 0 auto; letter-spacing: 0.01em;
   }
 
-  .cs-photo-wrap {
-    width: 100%; height: 98mm; border-radius: 10px; overflow: hidden;
-    border: 0.9pt solid #E2E8F0; margin-bottom: 8.5mm;
-    box-shadow: 0 8px 24px rgba(11,37,58,0.08);
+  .rc-photo-mat {
+    padding: 2mm; border-radius: 11px;
+    border: 1pt solid rgba(240, 138, 0, 0.72);
+    background: linear-gradient(135deg, rgba(15, 157, 154, 0.25), rgba(11, 37, 58, 0.55));
+    margin-bottom: 8.5mm;
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.42);
   }
-  .cs-photo-wrap img {
+  .rc-photo-wrap {
+    position: relative; width: 100%; height: 92mm; border-radius: 7px; overflow: hidden;
+  }
+  .rc-photo-wrap img {
     width: 100%; height: 100%; object-fit: cover; object-position: center 24%; display: block;
+    filter: contrast(1.04) saturate(1.0);
+  }
+  .rc-photo-vignette {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(11, 37, 58, 0.16) 0%, transparent 45%, rgba(11, 37, 58, 0.44) 100%);
   }
 
-  .cs-kpi-strip {
+  .rc-kpi-strip {
     display: grid; grid-template-columns: repeat(4, 1fr);
-    border-top: 0.75pt solid #CBD5E1; border-bottom: 0.75pt solid #CBD5E1;
-    padding: 4.5mm 0; margin-bottom: 7mm;
+    border-top: 0.8pt solid rgba(240, 138, 0, 0.65);
+    border-bottom: 0.8pt solid rgba(15, 157, 154, 0.65);
+    padding: 4.2mm 0; margin-bottom: 7mm;
+    background: rgba(255, 255, 255, 0.055);
   }
-  .cov-kpi {
-    text-align: center; border-right: 0.7pt solid #E2E8F0; padding: 0 2mm;
+  .rc-kpi {
+    text-align: center; border-right: 0.55pt solid rgba(255, 255, 255, 0.22); padding: 0 2mm;
   }
-  .cov-kpi:last-child { border-right: none; }
-  .cov-kpi b {
-    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19pt; font-weight: 800;
-    color: var(--navy); display: block; line-height: 1.1;
+  .rc-kpi:last-child { border-right: none; }
+  .rc-kpi b {
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 20pt; font-weight: 800;
+    color: #FFA938; display: block; line-height: 1.08;
   }
-  .cov-kpi span {
-    font-size: 6.6pt; font-weight: 600; text-transform: uppercase;
-    letter-spacing: 0.08em; color: #64748B; display: block; margin-top: 1.1mm;
+  .rc-kpi span {
+    font-size: 6.4pt; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.12em; color: rgba(245, 250, 250, 0.82); display: block; margin-top: 1.2mm;
   }
 
-  .cs-flags-block { margin-top: auto; }
-  .cs-flags-label {
-    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 6.6pt; font-weight: 700;
-    letter-spacing: 0.14em; text-transform: uppercase; color: #64748B; margin-bottom: 3mm;
+  .rc-flags-block { margin-top: auto; }
+  .rc-flags-label {
+    display: flex; align-items: center; justify-content: center; gap: 3mm;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 6.4pt; font-weight: 700;
+    letter-spacing: 0.2em; text-transform: uppercase; color: #B8E2E2; margin-bottom: 3.2mm;
   }
-  .cs-flags-grid {
-    display: grid; grid-template-columns: repeat(7, 1fr); gap: 2.8mm 2mm;
+  .rc-flags-label span { width: 16mm; height: 0.6pt; background: rgba(15, 157, 154, 0.65); display: inline-block; }
+  .rc-flags-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 2.5mm 2mm;
   }
-  .cov-flag {
-    display: flex; align-items: center; gap: 1.6mm;
-    font-size: 6.8pt; font-weight: 600; color: #334155;
+  .rc-flag {
+    display: flex; align-items: center; gap: 1.5mm;
+    font-size: 6.6pt; font-weight: 600; color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.065); border: 0.5pt solid rgba(15, 157, 154, 0.45);
+    border-radius: 5px; padding: 1.2mm 1.5mm;
   }
-  .cov-flag-svg {
-    width: 6.2mm; height: 4.1mm; border-radius: 1.5px; overflow: hidden;
-    border: 0.4pt solid #CBD5E1; flex-shrink: 0;
+  .rc-flag-svg {
+    width: 5.6mm; height: 3.7mm; border-radius: 1.2px; overflow: hidden;
+    border: 0.3pt solid rgba(255, 255, 255, 0.35); flex-shrink: 0;
   }
-  .cov-flag-svg svg { width: 100%; height: 100%; }
+  .rc-flag-svg svg { width: 100%; height: 100%; }
 
-  .cs-foot {
+  .rc-foot {
     position: relative; z-index: 4;
-    background: var(--navy); color: rgba(255,255,255,0.92);
+    border-top: 1.4pt solid #F08A00;
+    background: #071A29; color: rgba(245, 250, 250, 0.88);
     display: flex; justify-content: space-between; align-items: center;
-    padding: 4.2mm 17mm; font-size: 7.6pt; letter-spacing: 0.02em;
+    padding: 4mm 16mm 5.2mm 16mm; font-size: 7.4pt; letter-spacing: 0.03em;
   }
-  .cs-foot strong { color: #FFFFFF; }
+  .rc-foot strong { color: #FFFFFF; }
+  .rc-foot-ph { color: #FFA938; font-weight: 700; }
 
-  /* ===== PAGE 2: ABOUT ===== */
-  .split-about { display: grid; grid-template-columns: 1.12fr 0.92fr; gap: 6mm; margin-bottom: 7mm; align-items: stretch; }
-  .lead-p { font-size: 9.8pt; line-height: 1.58; color: var(--ink); margin-bottom: 5mm; }
-  .mvp-stack { display: flex; flex-direction: column; gap: 3.5mm; }
-  .mvp-card {
-    display: flex; gap: 3.5mm; align-items: flex-start;
-    background: var(--soft); border: 0.8pt solid var(--line); border-radius: 10px; padding: 3.8mm 4.2mm;
+  /* ===== PAGE 2: ABOUT (COMPACT TESCA-BRAND HERITAGE CHARTER) ===== */
+  .about-tight { padding-top: 7.5mm; padding-bottom: 5.5mm; }
+  .split-about-royal {
+    display: grid; grid-template-columns: 1.15fr 0.88fr; gap: 5.5mm;
+    margin-bottom: 6.5mm; align-items: center;
   }
-  .mvp-icon {
-    width: 9mm; height: 9mm; min-width: 9mm; border-radius: 9px;
-    display: flex; align-items: center; justify-content: center;
+  .tight-lead { font-size: 9.6pt; line-height: 1.5; color: var(--ink); margin-bottom: 4.5mm; }
+  .charter-2x2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3.2mm;
   }
-  .mvp-icon svg { width: 4.8mm; height: 4.8mm; }
-  .mvp-icon.teal { background: var(--teal-soft); color: var(--teal); }
-  .mvp-icon.orange { background: var(--orange-soft); color: var(--orange-dark); }
-  .mvp-icon.navy { background: #E8EDF2; color: var(--navy); }
-  .mvp-card h4 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9.4pt; font-weight: 800; color: var(--navy); margin-bottom: 0.8mm; }
-  .mvp-card p { font-size: 8.2pt; color: var(--muted); line-height: 1.42; }
-  .about-photo { height: 100%; min-height: 92mm; }
-  .charts-row { display: grid; grid-template-columns: 0.85fr 1.25fr; gap: 5mm; margin-bottom: 6mm; flex: 1; }
+  .ch-card {
+    background: #F5FAFA; border: 0.8pt solid #D9E8E8;
+    border-top: 2.6pt solid #006B6B; border-radius: 9px;
+    padding: 3.6mm 3.8mm;
+  }
+  .ch-card.c-orange { border-top-color: #F08A00; background: #FFFBF5; border-color: #F3DEC0; }
+  .ch-card.c-navy { border-top-color: #0B253A; background: #F5F7FA; border-color: #D7E0E8; }
+  .ch-card.c-red { border-top-color: #E01010; background: #FFF8F8; border-color: #F2D4D4; }
+  .ch-head { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.5mm; }
+  .ch-ic {
+    width: 6.4mm; height: 6.4mm; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .ch-ic.teal { background: #006B6B; color: #FFFFFF; }
+  .ch-ic.orange { background: #F08A00; color: #FFFFFF; }
+  .ch-ic.navy { background: #0B253A; color: #FFFFFF; }
+  .ch-ic.red { background: #E01010; color: #FFFFFF; }
+  .ch-ic svg { width: 3.5mm; height: 3.5mm; }
+  .ch-card h4 {
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9.4pt; font-weight: 800;
+    color: #0B253A; letter-spacing: 0.01em;
+  }
+  .ch-card p { font-size: 8.1pt; color: #475569; line-height: 1.38; font-weight: 500; }
+  .about-photo-royal { height: 74mm; border-color: #CBE0E0; }
+  .royal-charts { display: grid; grid-template-columns: 0.88fr 1.22fr; gap: 5mm; margin-bottom: 6mm; flex: 1; }
+  .royal-card { background: #F5FAFA; border: 0.85pt solid #D9E8E8; }
   .chart-card {
     background: var(--soft); border: 0.9pt solid var(--line); border-radius: 12px;
     padding: 5mm; display: flex; flex-direction: column; justify-content: space-between;
   }
   .chart-title {
-    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7.8pt; font-weight: 800;
-    text-transform: uppercase; letter-spacing: 0.1em; color: var(--navy); margin-bottom: 2mm;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7.5pt; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.12em; color: #0B253A; margin-bottom: 2mm;
   }
-  .chart-note { font-size: 7.8pt; color: var(--muted); line-height: 1.4; text-align: center; }
-  .quote-strip {
-    background: linear-gradient(90deg, var(--navy), var(--teal-dark));
-    color: #fff; border-radius: 10px; padding: 4mm 6mm;
-    display: flex; align-items: center; gap: 3.5mm; font-size: 9.8pt; margin-top: auto;
+  .chart-note { font-size: 7.7pt; color: var(--muted); line-height: 1.38; text-align: center; }
+  .royal-quote {
+    background: linear-gradient(90deg, #0B253A 0%, #006B6B 100%);
+    border-left: 3.2pt solid #F08A00;
+    color: #FFFFFF; border-radius: 9px; padding: 4mm 6mm;
+    display: flex; align-items: center; gap: 3.5mm; font-size: 9.6pt; margin-top: auto;
   }
-  .q-mark { font-family: 'Playfair Display', Georgia, serif; font-size: 24pt; color: #FDB347; line-height: 1; }
+  .q-mark { font-family: 'Playfair Display', Georgia, serif; font-size: 24pt; color: #FFA938; line-height: 1; }
 
   /* ===== PAGE 3: SERVICES ===== */
   .srv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin-bottom: 4.5mm; }
@@ -1178,115 +1291,145 @@ const CSS = `
   .r-cta small { display: block; font-size: 6.5pt; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.85; margin-bottom: 0.8mm; }
   .r-cta b { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12pt; }
 
-  /* ===== PAGE 32: BACK COVER (WARM CREAM & TEAL V2) ===== */
-  .back-v2 { background: #FCFBF8; color: var(--navy); }
-  .bc-hero-top {
-    position: relative; width: 100%; height: 122mm; overflow: hidden; flex-shrink: 0;
+  /* ===== PAGE 34: BRAND-ROYAL BACK COVER BOOKEND ===== */
+  .royal-back {
+    background:
+      radial-gradient(ellipse 115% 75% at 50% 62%, rgba(0, 107, 107, 0.88) 0%, rgba(0, 74, 74, 0.95) 45%, #0B253A 86%, #071A29 100%),
+      #0B253A;
+    color: #FFFFFF;
   }
-  .bc-photo { width: 100%; height: 100%; object-fit: cover; object-position: center 32%; display: block; }
-  .bc-photo-fade {
+  .rb-hero-top {
+    position: relative; width: 100%; height: 76mm; overflow: hidden; flex-shrink: 0;
+    z-index: 2;
+  }
+  .rb-photo {
+    width: 100%; height: 100%; object-fit: cover; object-position: center 28%; display: block;
+    filter: contrast(1.04) saturate(1.0);
+  }
+  .rb-photo-fade {
     position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(0,59,61,0.58) 0%, rgba(0,59,61,0.12) 45%, rgba(0,59,61,0.68) 100%);
+    background: linear-gradient(180deg, rgba(11, 37, 58, 0.68) 0%, rgba(0, 74, 74, 0.24) 48%, rgba(11, 37, 58, 0.92) 100%);
   }
-  .bc-top-bar {
-    position: absolute; top: 10mm; left: 15mm; right: 15mm; z-index: 3;
+  .rb-top-bar {
+    position: absolute; top: 10.5mm; left: 16mm; right: 16mm; z-index: 4;
     display: flex; justify-content: space-between; align-items: center;
   }
-  .bc-logo-white {
-    background: #FFFFFF; padding: 2.6mm 4.8mm; border-radius: 9px;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+  .rb-hours {
+    border: 0.8pt solid rgba(240, 138, 0, 0.78); background: rgba(11, 37, 58, 0.72);
+    color: #FFA938; font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 6.8pt; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+    padding: 1.8mm 4mm; border-radius: 30px;
   }
-  .bc-logo-white img { height: 11mm; width: auto; display: block; }
-  .bc-pill-hours {
-    background: rgba(255,255,255,0.92); color: var(--teal-dark);
-    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7.2pt; font-weight: 800;
-    letter-spacing: 0.08em; text-transform: uppercase; padding: 2mm 4.4mm; border-radius: 30px;
+  .rb-photo-caption {
+    position: absolute; bottom: 5.5mm; left: 0; right: 0; text-align: center; z-index: 4;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7pt; font-weight: 800;
+    letter-spacing: 0.18em; text-transform: uppercase; color: #FFFFFF;
   }
-  .bc-photo-tag {
-    position: absolute; bottom: 16mm; left: 15mm; z-index: 3;
-    background: rgba(255,255,255,0.96); color: var(--navy);
-    border-radius: 30px; padding: 2.2mm 4.8mm;
-    display: inline-flex; align-items: center; gap: 2.2mm;
-    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 8.2pt; font-weight: 600;
-    box-shadow: 0 8px 22px rgba(0,0,0,0.2);
+  .rb-gold-rule {
+    position: absolute; bottom: 0; left: 7.4mm; right: 7.4mm; height: 1.6pt;
+    background: linear-gradient(90deg, #006B6B 0%, #0F9D9A 38%, #E01010 50%, #F08A00 62%, #F08A00 100%);
+    z-index: 5;
   }
-  .bc-tag-dot { width: 2.6mm; height: 2.6mm; border-radius: 50%; background: var(--orange); }
-  .bc-photo-tag strong { color: var(--teal-dark); font-weight: 800; }
-  .bc-wave { position: absolute; bottom: -1px; left: 0; width: 100%; height: 16mm; z-index: 3; display: block; }
 
-  .bc-sheet {
-    position: relative; flex: 1; padding: 4mm 15mm 7mm 15mm;
-    display: flex; flex-direction: column; justify-content: center;
+  .rb-body {
+    position: relative; z-index: 4; flex: 1;
+    padding: 9.5mm 16mm 9.5mm 16mm;
+    display: flex; flex-direction: column; justify-content: space-between;
   }
-  .bc-content { position: relative; z-index: 4; }
-  .bc-kicker {
-    display: inline-block; background: var(--orange-soft); color: var(--orange-dark);
-    border: 0.8pt solid #F5D099;
-    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7.2pt; font-weight: 800;
-    letter-spacing: 0.14em; text-transform: uppercase; padding: 1.5mm 4mm; border-radius: 30px;
-    margin-bottom: 3.5mm;
+  .rb-charter-wrap { margin-bottom: 4mm; }
+  .rb-section-kicker {
+    display: flex; align-items: center; justify-content: center; gap: 3.5mm;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7pt; font-weight: 800;
+    letter-spacing: 0.22em; text-transform: uppercase; color: #FFA938;
+    margin-bottom: 4.5mm;
   }
-  .bc-h {
-    font-family: 'Playfair Display', Georgia, serif; font-size: 32pt; font-weight: 800;
-    color: var(--navy); line-height: 1.08; margin-bottom: 3mm;
+  .rb-section-kicker span { width: 22mm; height: 0.6pt; background: rgba(15, 157, 154, 0.72); display: inline-block; }
+  .rb-charter-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1pt solid rgba(240, 138, 0, 0.72);
+    border-bottom: 1pt solid rgba(15, 157, 154, 0.72);
+    background: rgba(255, 255, 255, 0.055);
   }
-  .bc-bar {
-    width: 22mm; height: 1.6mm; border-radius: 3px;
-    background: linear-gradient(90deg, var(--orange), var(--teal)); margin-bottom: 4mm;
+  .rb-ch {
+    padding: 5mm 3.4mm; text-align: center;
+    border-right: 0.55pt solid rgba(255, 255, 255, 0.22);
   }
-  .bc-lead { font-size: 10pt; line-height: 1.55; color: #475569; max-width: 158mm; margin-bottom: 6.5mm; }
+  .rb-ch:last-child { border-right: none; }
+  .rb-ch b {
+    display: block; font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 9.6pt; font-weight: 800; color: #FFA938;
+    margin-bottom: 1.8mm; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .rb-ch p {
+    font-size: 7.5pt; line-height: 1.42; color: rgba(245, 250, 250, 0.9);
+  }
 
-  .bc-contact-row { display: grid; grid-template-columns: 1fr 1.25fr 0.9fr; gap: 3.5mm; margin-bottom: 5.5mm; }
-  .bc-contact-item {
-    display: flex; align-items: center; gap: 3mm;
-    background: #FFFFFF; border: 1pt solid var(--line); border-radius: 12px;
-    padding: 3.8mm 3.6mm;
-    box-shadow: 0 3px 10px rgba(11,37,58,0.04);
+  .rb-cta-head { text-align: center; margin: 2mm 0; }
+  .rb-h {
+    font-family: 'Playfair Display', Georgia, serif; font-size: 31pt; font-weight: 800;
+    color: #FFFFFF; line-height: 1.06; letter-spacing: 0.005em;
   }
-  .bc-contact-item.main { background: var(--teal-soft); border-color: #96CBCB; }
-  .bc-c-ic {
-    width: 8.5mm; height: 8.5mm; min-width: 8.5mm; border-radius: 9px;
-    background: var(--orange); color: #FFFFFF;
+  .rb-lead {
+    font-size: 9.6pt; color: rgba(245, 250, 250, 0.86); max-width: 130mm; margin: 0 auto; line-height: 1.45;
+  }
+
+  .rb-contact-row { display: grid; grid-template-columns: 1.05fr 1.25fr 0.9fr; gap: 3.5mm; }
+  .rb-contact {
+    display: flex; align-items: center; gap: 2.8mm;
+    background: rgba(255, 255, 255, 0.065);
+    border: 0.7pt solid rgba(15, 157, 154, 0.55);
+    border-radius: 9px; padding: 3.8mm 3.4mm;
+  }
+  .rb-contact.main {
+    background: rgba(240, 138, 0, 0.16);
+    border-color: rgba(255, 169, 56, 0.85);
+  }
+  .rb-c-ic {
+    width: 8mm; height: 8mm; min-width: 8mm; border-radius: 7px;
     display: flex; align-items: center; justify-content: center;
   }
-  .bc-c-ic.teal { background: var(--teal); }
-  .bc-c-ic.navy { background: var(--navy); }
-  .bc-c-ic svg { width: 4.4mm; height: 4.4mm; }
-  .bc-contact-item small { display: block; font-size: 6.3pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-  .bc-contact-item b { display: block; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 9.2pt; font-weight: 800; color: var(--navy); margin-top: 0.5mm; }
-  .bc-contact-item b.bc-email { font-size: 6.4pt; white-space: nowrap; }
-  .bc-contact-item > div > span { display: block; font-size: 7pt; color: #475569; margin-top: 0.4mm; }
+  .rb-c-ic.orange { background: #F08A00; color: #FFFFFF; }
+  .rb-c-ic.teal { background: #0F9D9A; color: #FFFFFF; }
+  .rb-c-ic.white { background: #FFFFFF; color: #0B253A; }
+  .rb-c-ic svg { width: 4.1mm; height: 4.1mm; }
+  .rb-contact small {
+    display: block; font-size: 6pt; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.12em; color: #FFA938;
+  }
+  .rb-contact b {
+    display: block; font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 9pt; font-weight: 700; color: #FFFFFF; margin-top: 0.5mm;
+  }
+  .rb-contact b.rb-email { font-size: 6.35pt; white-space: nowrap; }
+  .rb-contact > div > span {
+    display: block; font-size: 6.8pt; color: rgba(245, 250, 250, 0.76); margin-top: 0.4mm;
+  }
 
-  .bc-offices { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5mm; margin-bottom: 5.5mm; }
-  .bc-addr {
-    background: #FFFFFF; border: 1pt solid var(--line); border-top: 3.2pt solid var(--teal);
-    border-radius: 12px; padding: 4.6mm 5mm;
-    box-shadow: 0 3px 10px rgba(11,37,58,0.04);
+  .rb-offices { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .rb-office {
+    border: 0.65pt solid rgba(255, 255, 255, 0.22);
+    border-left: 3pt solid #0F9D9A;
+    background: rgba(255, 255, 255, 0.055);
+    border-radius: 7px; padding: 3.6mm 4.2mm;
   }
-  .bc-addr.orange { border-top-color: var(--orange); }
-  .bc-addr-head { display: flex; align-items: center; gap: 2.2mm; margin-bottom: 2mm; }
-  .bc-pin { width: 4.8mm; height: 4.8mm; color: var(--teal); flex-shrink: 0; }
-  .bc-addr.orange .bc-pin { color: var(--orange-dark); }
-  .bc-pin svg { width: 100%; height: 100%; }
-  .bc-addr h4 {
-    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 8.4pt; font-weight: 800;
-    text-transform: uppercase; letter-spacing: 0.07em; color: var(--navy);
+  .rb-office.o-orange { border-left-color: #F08A00; }
+  .rb-office-head { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.4mm; }
+  .rb-pin { width: 4.2mm; height: 4.2mm; color: #FFA938; flex-shrink: 0; }
+  .rb-office.o-teal .rb-pin { color: #5EEAD4; }
+  .rb-pin svg { width: 100%; height: 100%; }
+  .rb-office h4 {
+    font-family: 'Plus Jakarta Sans', sans-serif; font-size: 7.4pt; font-weight: 800;
+    letter-spacing: 0.1em; text-transform: uppercase; color: #FFFFFF;
   }
-  .bc-addr p { font-size: 8.6pt; line-height: 1.54; color: #475569; }
+  .rb-office p { font-size: 7.8pt; line-height: 1.46; color: rgba(245, 250, 250, 0.84); }
 
-  .bc-social-strip {
-    display: flex; align-items: center; justify-content: center; gap: 2.4mm;
-    background: #F1F5F9; border: 0.8pt solid #E2E8F0; border-radius: 10px;
-    padding: 3.4mm 5mm; font-size: 7.7pt; color: #334155;
+  .rb-social {
+    display: flex; align-items: center; justify-content: center; gap: 3.5mm;
+    padding: 2.8mm 4mm; font-size: 7.4pt; letter-spacing: 0.05em;
+    color: rgba(245, 250, 250, 0.85);
+    border-top: 0.5pt solid rgba(255, 255, 255, 0.2);
   }
-  .bc-social-ic { width: 4.6mm; height: 4.6mm; color: var(--orange-dark); flex-shrink: 0; }
-  .bc-social-ic svg { width: 100%; height: 100%; }
-
-  .bc-foot {
-    background: var(--teal-dark); color: rgba(255,255,255,0.88);
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 4.2mm 15mm; font-size: 7.2pt;
-  }
+  .rb-social span:first-child, .rb-social span:last-child { color: #FFA938; font-size: 7pt; }
 `;
 
 function buildHtml() {

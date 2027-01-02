@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getEnv } from '../../utils/env';
+import { generateWithFallback } from '../../utils/llmRouter';
 import { sanitizeReviewInput } from '../../utils/validation';
 import { getClientIP, checkRateLimit, jsonResponse, rateLimitResponse, rejectOversizedJson } from '../../utils/security';
 
@@ -59,12 +59,6 @@ export const POST: APIRoute = async ({ request }) => {
 
     const resolvedSeoPhrase = pickSeoPhrase(seoKeywords, examPreps);
     const { seoTerm, geoLocation } = pickSeoGeoTerms(visaTypes.length > 0 || examPreps.length === 0, examPreps);
-    const apiKey = getEnv("GROQ_API_KEY") || import.meta.env.GROQ_API_KEY;
-
-    if (!apiKey) {
-      return jsonResponse({ review: getFallbackReview(countries, visaTypes, examPreps, resolvedSeoPhrase) });
-    }
-
     const persona = DESI_PERSONAS[Math.floor(Math.random() * DESI_PERSONAS.length)];
     const mixMode = pickLanguageMixMode();
 
@@ -112,31 +106,13 @@ STRICTLY FORBIDDEN (never use these AI clichés or punctuation):
     const userPrompt = `Write one unique, authentic SEO/GEO/AEO-ready Google review following the specified Language Mix using these details:
 ${details}`;
 
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        temperature: 0.88,
-        max_tokens: 180
-      })
+    const result = await generateWithFallback({
+      systemPrompt,
+      userPrompt,
+      temperature: 0.88,
+      maxTokens: 600,
     });
-
-    if (!res.ok) {
-      throw new Error(`Groq API error`);
-    }
-
-    const data = await res.json();
-    const rawText = data.choices?.[0]?.message?.content?.trim() || "";
-    const cleaned = rawText.replace(/^["'“”]+|["'“”]+$/g, "").trim();
-    const finalReview = cleaned || getFallbackReview(countries, visaTypes, examPreps, resolvedSeoPhrase);
+    const finalReview = result?.text || getFallbackReview(countries, visaTypes, examPreps, resolvedSeoPhrase);
 
     return jsonResponse({
       review: finalReview
