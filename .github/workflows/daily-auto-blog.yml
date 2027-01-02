@@ -42,6 +42,7 @@ jobs:
           LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
           LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
           LINKEDIN_TOKEN_ENCRYPTION_KEY: ${{ secrets.LINKEDIN_TOKEN_ENCRYPTION_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::error::Missing GitHub secret SUPABASE_SERVICE_ROLE_KEY. Add it under Repo Settings -> Secrets and variables -> Actions -> Repository secrets."
